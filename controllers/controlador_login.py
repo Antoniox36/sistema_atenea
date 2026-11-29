@@ -1,45 +1,68 @@
 from PySide6.QtWidgets import QMessageBox
 
-from ui.ventana_partenon import VentanaPartenon
-from controllers.controlador_main import ControladorMain
 from security.auth_manager import verificar_credenciales
+from ui.ventana_login import VentanaLogin
+from ui.ventana_partenon import VentanaPartenon
+from ui.ventana_agora_pupilo import VentanaAgoraPupilo
+from controllers.controlador_main import ControladorMain
+from controllers.controlador_pupilo import ControladorPupilo
 
 
 class ControladorLogin:
-    def __init__(self, ventana_login):
-        self.ventana_login = ventana_login
+    def __init__(self, ventana: VentanaLogin):
+        self.ventana = ventana
+        self.ventana_siguiente = None
+        self.controlador_siguiente = None
+        self._conectar_eventos()
 
-        # Clic en el botón "Ingresar"
-        self.ventana_login.boton_ingresar.clicked.connect(self.procesar_login)
+    def _conectar_eventos(self):
+        self.ventana.boton_ingresar.clicked.connect(self.autenticar)
+        self.ventana.contrasena.returnPressed.connect(self.autenticar)
 
-        # Enter en cualquiera de los dos campos también inicia sesión
-        self.ventana_login.usuario.returnPressed.connect(self.procesar_login)
-        self.ventana_login.contrasena.returnPressed.connect(self.procesar_login)
+    def autenticar(self):
+        usuario = self.ventana.usuario.text().strip()
+        contrasena = self.ventana.contrasena.text()
 
-    def procesar_login(self):
-        usuario = self.ventana_login.usuario.text().strip()
-        contrasena = self.ventana_login.contrasena.text().strip()
+        if not usuario or not contrasena:
+            QMessageBox.warning(
+                self.ventana,
+                "Campos vacíos",
+                "Por favor ingresa tu usuario y contraseña.",
+            )
+            return
 
-        try:
-            if not usuario or not contrasena:
-                raise ValueError("Los campos de usuario y contraseña no pueden estar vacíos.")
+        datos = verificar_credenciales(usuario, contrasena)
 
-            # Autenticación mediante el módulo de seguridad (SHA-256 + HMAC)
-            if verificar_credenciales(usuario, contrasena):
-                self.iniciar_sesion()
-            else:
-                raise ValueError("Credenciales incorrectas. Verifica tus datos.")
+        if datos is None:
+            QMessageBox.warning(
+                self.ventana,
+                "Acceso denegado",
+                "Credenciales incorrectas o usuario inactivo.",
+            )
+            self.ventana.contrasena.clear()
+            self.ventana.contrasena.setFocus()
+            return
 
-        except ValueError as e:
-            # Antes solo se imprimía en consola; ahora el usuario ve el error
-            QMessageBox.warning(self.ventana_login, "Error de acceso", str(e))
-            self.ventana_login.contrasena.clear()
-            self.ventana_login.contrasena.setFocus()
+        rol = datos.get("rol")
 
-    def iniciar_sesion(self):
-        # Se guardan en self para evitar que el recolector de basura cierre la ventana
-        self.ventana_partenon = VentanaPartenon()
-        self.controlador_partenon = ControladorMain(self.ventana_partenon)
+        if rol == "tutor":
+            self.ventana_siguiente = VentanaPartenon(datos)
+            self.controlador_siguiente = ControladorMain(self.ventana_siguiente)
+            # Mantener referencia en la vista para evitar recolección de basura
+            self.ventana_siguiente.controlador = self.controlador_siguiente
+            self.ventana_siguiente.show()
+            self.ventana.close()
 
-        self.ventana_partenon.show()
-        self.ventana_login.close()
+        elif rol == "pupilo":
+            self.ventana_siguiente = VentanaAgoraPupilo(datos)
+            self.controlador_siguiente = ControladorPupilo(self.ventana_siguiente)
+            self.ventana_siguiente.controlador = self.controlador_siguiente
+            self.ventana_siguiente.show()
+            self.ventana.close()
+
+        else:
+            QMessageBox.critical(
+                self.ventana,
+                "Error de rol",
+                f"Rol no reconocido en el sistema: '{rol}'.",
+            )
