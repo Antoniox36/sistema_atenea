@@ -5,10 +5,10 @@
 **Sistema Académico y de Gestión de Tutorías**  
 *«El conocimiento construye el futuro»*
 
-[![Estado](https://img.shields.io/badge/Estado-Prototipo%201-blue?style=for-the-badge&logo=git&logoColor=white)](https://github.com/)
+[![Estado](https://img.shields.io/badge/Estado-Laboratorio%202-blue?style=for-the-badge&logo=git&logoColor=white)](https://github.com/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)](https://www.python.org/)
 [![PySide6](https://img.shields.io/badge/PySide6-GUI-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://doc.qt.io/qtforpython/)
-[![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
 
 </div>
 
@@ -16,24 +16,24 @@
 
 ## 📌 Descripción
 
-**Sistema Atenea** es una aplicación de escritorio modular para registrar, administrar y consultar a los **pupilos** (estudiantes) atendidos en un entorno de tutorías académicas.
+**Sistema Atenea** es una aplicación de escritorio modular para gestionar círculos de tutoría académica (**Ágoras**) y registrar, administrar y consultar a los **pupilos** (estudiantes) y mentores en un entorno colaborativo.
 
-Este **Prototipo 1** (Laboratorio 1, entrega: 15 de noviembre de 2026) demuestra la base técnica del sistema: una arquitectura por capas desarrollada en equipo, persistencia local en SQLite, acceso protegido con hashes SHA-256, una interfaz moderna sin marcos nativos y un módulo de estadísticas con Pandas y Matplotlib.
+Este **Laboratorio 2 (Segundo Avance)** evoluciona el prototipo inicial hacia una persistencia centralizada en **MySQL**, conexión segura mediante variables de entorno, control de acceso diferenciado por roles (**tutor** y **pupilo**), gestión de desafíos con buzones de entrega, control de asistencias, publicación de edictos y generación de gráficos y reportes estadísticos con Pandas y Matplotlib.
 
 ---
 
-## ✨ Funcionalidades del Prototipo 1
+## ✨ Funcionalidades del Laboratorio 2
 
 | Funcionalidad | Estado |
 | :--- | :---: |
-| Inicio de sesión con contraseñas protegidas (SHA-256 + `hmac.compare_digest`) | ✅ |
-| Mensajes de error y confirmación en pantalla; acceso con la tecla Enter | ✅ |
-| Registro de pupilos (carnet, nombre, carrera y ciclo) con validación de datos | ✅ |
-| Listado de pupilos sincronizado con la base de datos SQLite | ✅ |
-| Estadísticas de pupilos por carrera o por ciclo (gráfico de barras) | ✅ |
-| Gestión de tutores y sesiones de tutoría | 🔜 Prototipo 2 |
-| Edición y eliminación de pupilos | 🔜 Prototipo 2 |
-| Base de datos compartida y usuarios por integrante (MySQL) | 🔜 Prototipo 2 |
+| Inicio de sesión con contraseñas protegidas (SHA-256 + `hmac.compare_digest`) y control de sesión | ✅ |
+| Enrutamiento según rol (`tutor` hacia **El Partenón** y `pupilo` hacia **El Ágora del Pupilo**) | ✅ |
+| Registro de pupilos, creación de Ágoras e inscripción de estudiantes con validación de datos | ✅ |
+| Gestión de desafíos, apertura/cierre de buzones y revisión de entregas | ✅ |
+| Registro de asistencia por sesión y publicación/consulta de edictos | ✅ |
+| Consulta de compañeros de Ágora para el pupilo | ✅ |
+| Base de datos compartida en MySQL configurada mediante `.env` | ✅ |
+| Estadísticas con Pandas y Matplotlib (gráficos y exportación CSV) | ✅ |
 
 ---
 
@@ -43,7 +43,7 @@ Este **Prototipo 1** (Laboratorio 1, entrega: 15 de noviembre de 2026) demuestra
 
 | Inicio de sesión | El Partenón (panel principal) | Estadísticas |
 | :---: | :---: | :---: |
-| <img src="docs/img/login.png" width="260" alt="Pantalla de inicio de sesión"> | <img src="docs/img/partenon.png" width="260" alt="Panel de administración El Partenón"> | <img src="docs/img/grafico.png" width="260" alt="Gráfico de pupilos por carrera"> |
+| <img src="docs/img/login.png" width="260" alt="Pantalla de inicio de sesión"> | <img src="docs/img/partenon.png" width="260" alt="Panel de administración El Partenón"> | <img src="docs/img/grafico.png" width="260" alt="Gráfico estadístico del sistema"> |
 
 </div>
 
@@ -51,7 +51,7 @@ Este **Prototipo 1** (Laboratorio 1, entrega: 15 de noviembre de 2026) demuestra
 
 ## 🧱 Arquitectura
 
-El sistema separa responsabilidades en capas independientes. La interfaz nunca toca la base de datos: todo pasa por los controladores.
+El sistema separa responsabilidades en capas independientes. La interfaz nunca toca la base de datos: todo pasa por los controladores y las validaciones.
 
 ```mermaid
 flowchart LR
@@ -59,47 +59,54 @@ flowchart LR
     M --> C["controllers/<br>eventos y validación"]
     UI <--> C
     C --> S["security/<br>SHA-256 + HMAC"]
-    C --> D["database/<br>SQLite"]
+    C --> D["database/<br>MySQL"]
     A["analytics/<br>Pandas + Matplotlib"] --> D
 ```
 
 ```text
 sistema_atenea/
-├── main.py                     # Punto de entrada y orquestador del sistema
-├── requirements.txt            # Dependencias del proyecto
-├── README.md                   # Esta página
-├── sistema_atenea.db           # Base de datos SQLite (se genera al ejecutar)
+├── main.py                                # Punto de entrada, validación de conexión y orquestador
+├── requirements.txt                       # Dependencias del proyecto
+├── README.md                              # Esta página
+├── .env.example                           # Plantilla de variables de entorno
 │
-├── database/                   # CAPA DE DATOS
-│   ├── conexion.py             # Conexión y creación de tablas
-│   └── crud_pupilos.py         # Inserción y consulta de pupilos
+├── database/                              # CAPA DE DATOS
+│   ├── atenea_mysql.sql                   # Script de base de datos, tablas y datos iniciales
+│   ├── conexion.py                        # Conexión centralizada a MySQL mediante .env
+│   ├── crud_pupilos.py                    # Inserción, consulta de pupilos y compañeros
+│   ├── crud_agoras.py                     # Materias, tutores, Ágoras e inscripciones
+│   ├── crud_tareas.py                     # Desafíos, buzones y entregas
+│   └── crud_asistencia_comunicados.py     # Asistencias por sesión y edictos
 │
-├── ui/                         # CAPA DE INTERFAZ
-│   ├── ventana_login.py        # Pantalla de acceso
-│   └── ventana_partenon.py     # Panel principal (El Partenón)
+├── security/                              # CAPA DE SEGURIDAD
+│   ├── auth_manager.py                    # Hashing SHA-256, verificación de credenciales y rol
+│   └── sesion_activa.py                   # Administración de la sesión activa en memoria
 │
-├── controllers/                # CAPA DE CONTROLADORES
-│   ├── controlador_login.py    # Eventos y autenticación del acceso
-│   ├── controlador_main.py     # Puente entre la tabla visual y SQLite
-│   └── validaciones.py         # Validación de los datos del formulario
+├── ui/                                    # CAPA DE INTERFAZ
+│   ├── ventana_login.py                   # Pantalla de acceso
+│   ├── ventana_partenon.py                # Panel principal del tutor (El Partenón)
+│   └── ventana_agora_pupilo.py            # Vista del pupilo (El Ágora del Pupilo)
 │
-├── security/                   # CAPA DE SEGURIDAD
-│   ├── auth_manager.py         # Hashing SHA-256 y verificación de credenciales
-│   └── documentacion.txt       # Manual técnico del módulo
+├── controllers/                           # CAPA DE CONTROLADORES
+│   ├── controlador_login.py               # Eventos de autenticación y navegación por rol
+│   ├── controlador_main.py                # Puente entre la vista del tutor y los módulos CRUD
+│   ├── controlador_pupilo.py              # Puente entre la vista del pupilo y los módulos CRUD
+│   └── validaciones.py                    # Validación de formularios, fechas, correos y enlaces
 │
-├── analytics/                  # CAPA ANALÍTICA
-│   └── graficos_progreso.py    # Estadísticas con Pandas y Matplotlib
+├── analytics/                             # CAPA ANALÍTICA
+│   ├── graficos_progreso.py               # Gráficos estadísticos con Pandas y Matplotlib
+│   └── exportar_oraculo.py                # Resumen de métricas, lote de gráficos y exportación CSV
 │
-└── docs/                       # DOCUMENTACIÓN
-    ├── informe_laboratorio1.md # Informe técnico del prototipo
-    └── manual_usuario.md       # Guía de uso para el usuario final
+└── docs/                                  # DOCUMENTACIÓN
+    ├── img/                               # Capturas y gráficos generados
+    └── reporte_atenea.csv                 # Reporte consolidado generado por analítica
 ```
 
 ---
 
 ## ⚙️ Instalación
 
-Requiere **Python 3.10 o superior**.
+Requiere **Python 3.10 o superior** y acceso al servidor **MySQL** configurado para el entorno de trabajo.
 
 ```bash
 # 1. Clonar el repositorio
@@ -113,7 +120,13 @@ venv\Scripts\activate          # Windows
 
 # 3. Instalar las dependencias
 pip install -r requirements.txt
+
+# 4. Configurar variables de entorno locales a partir de .env.example
+copy .env.example .env         # Windows
+# cp .env.example .env         # macOS / Linux
 ```
+
+Completa tu archivo `.env` local (sin subirlo al repositorio) con los datos de conexión de tu servidor MySQL y ejecuta `database/atenea_mysql.sql` para crear la base de datos y sus tablas.
 
 ---
 
@@ -127,26 +140,19 @@ Ejecuta siempre desde la **raíz del proyecto**:
 python main.py
 ```
 
-Credenciales de demostración (solo para esta fase académica):
+El sistema verifica la conexión con MySQL antes de abrir la interfaz. Al autenticarse, dirige según el rol asignado en la base de datos:
+- **Tutor:** accede a **El Partenón** para administrar pupilos, Ágoras, inscripciones, desafíos/buzones, asistencias y edictos.
+- **Pupilo:** accede a **El Ágora del Pupilo** para consultar desafíos, enviar entregas en buzones abiertos, revisar edictos y ver compañeros.
 
-| Usuario | Contraseña |
-| :--- | :--- |
-| `admin` | `1234` |
-| `tutor` | `admin` |
-
-Al ingresar se abre **El Partenón**, donde puedes registrar pupilos y verlos en la tabla al instante.
-
-### Módulo de estadísticas
+### Módulo de estadísticas y reportes
 
 ```bash
-# Agrupado por carrera
-python analytics/graficos_progreso.py --campo carrera
+# Generar los gráficos estadísticos en segundo plano
+python -m analytics.graficos_progreso
 
-# Agrupado por ciclo, mostrando además el gráfico en una ventana
-python analytics/graficos_progreso.py --campo ciclo --mostrar
+# Obtener el resumen general, exportar el CSV y generar el paquete de gráficos
+python -m analytics.exportar_oraculo
 ```
-
-El script **siempre** guarda el gráfico como `analytics/reporte_pupilos.png`; con `--mostrar` además lo abre en una ventana interactiva.
 
 ---
 
@@ -156,33 +162,32 @@ Cada integrante se responsabilizó de una capa, lo que permitió trabajar en par
 
 | Integrante | Capa | Responsabilidad |
 | :--- | :--- | :--- |
-| **Antonio** *(Coordinador)* | `database/`, `docs/`, `main.py` | Esquema relacional en SQLite, orquestación del flujo principal y documentación técnica. |
-| **Gabriel** | `ui/` | Interfaz en PySide6: ventanas flotantes sin marcos nativos y barras de navegación. |
-| **Pablo** | `controllers/` | Controladores de eventos, navegación entre pantallas, validaciones y mensajes al usuario. |
-| **Samuel** | `security/` | Hashing SHA-256 y comparación segura de credenciales con `hmac`. |
-| **Fredy** | `analytics/` | Procesamiento con Pandas y gráficos con Matplotlib. |
+| **Antonio** *(Coordinador)* | `database/`, `docs/`, `main.py` | Esquema relacional en MySQL, conexión mediante `.env`, orquestación principal y documentación. |
+| **Gabriel** | `ui/` | Interfaz en PySide6: ventanas sin marcos nativos, barras de navegación y vistas por rol. |
+| **Pablo** | `controllers/` | Controladores de login, tutor y pupilo, enrutamiento por roles y validaciones de datos. |
+| **Samuel** | `security/` | Hashing SHA-256, comparación segura con `hmac`, control de roles y sesión activa. |
+| **Fredy** | `analytics/` | Procesamiento con Pandas, gráficos con Matplotlib y exportación de reportes. |
 
 ---
 
-## ⚠️ Alcance y limitaciones del Prototipo 1
+## ⚠️ Alcance y limitaciones del Laboratorio 2
 
-- La base de datos es **local** (un archivo SQLite en el equipo que ejecuta el sistema).
-- Los usuarios de acceso están definidos en el código y sus contraseñas usan SHA-256 **sin sal**: suficiente para una demostración, no para producción.
-- El sistema gestiona únicamente **pupilos**; aún no incluye tutores ni sesiones de tutoría.
-- La ruta de la base de datos es relativa: el sistema debe ejecutarse desde la raíz del proyecto.
+- La conexión a la base de datos depende de la disponibilidad del servidor MySQL y de la configuración correcta del archivo local `.env`.
+- Las contraseñas de prueba utilizan SHA-256 sin sal individual; se recomienda incorporar sal y funciones de derivación de clave (como PBKDF2 o scrypt) en etapas posteriores.
+- La ruta de los recursos y módulos es relativa: el sistema debe ejecutarse siempre desde la raíz del proyecto.
 
 ---
 
-## 🗺️ Hoja de ruta (Prototipo 2)
+## 🗺️ Hoja de ruta (Siguientes avances)
 
-- [ ] Migrar la persistencia a **MySQL** (administrado con Workbench) con usuarios de acceso por integrante.
-- [ ] Guardar los usuarios del sistema en la base de datos, con hash y sal (PBKDF2 o scrypt).
-- [ ] Incorporar las entidades **tutor** y **sesión de tutoría**, y la asignación pupilo–tutor.
-- [ ] Permitir editar y eliminar registros.
-- [ ] Agregar pruebas automatizadas y configuración de conexión mediante variables de entorno.
+- [x] Migrar la persistencia a **MySQL** con usuarios configurados en la base de datos.
+- [x] Incorporar **Ágoras**, **desafíos con buzones**, **asistencias**, **edictos** y **compañeros**.
+- [x] Diferenciar flujos y permisos entre los roles **tutor** y **pupilo**.
+- [ ] Incorporar sal aleatoria y derivación de clave (PBKDF2 o scrypt) en el almacenamiento de contraseñas.
+- [ ] Ampliar los reportes y herramientas de seguimiento académico.
 
 ---
 
 <div align="center">
-  <small>Desarrollado por el equipo de ingeniería para la entrega del Prototipo 1 — Noviembre 2026.</small>
+  <small>Desarrollado por el equipo de ingeniería para la entrega del Laboratorio 2 — Noviembre 2026.</small>
 </div>

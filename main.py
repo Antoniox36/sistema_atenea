@@ -1,26 +1,38 @@
-import sys
-from PySide6.QtWidgets import QApplication
+"""
+Punto de entrada principal del Sistema Atenea (Laboratorio 2).
+Verifica la conectividad con el servidor MySQL antes de desplegar la interfaz.
+"""
 
-# Importación de la base de datos (al importar conexion se inicializa la BD)
-import database.conexion
+import sys
+from PySide6.QtWidgets import QApplication, QMessageBox
+
+from database.conexion import verificar_conexion
 from ui.ventana_login import VentanaLogin
-from ui.ventana_partenon import VentanaPartenon
-from controllers.controlador_main import ControladorMain
 from controllers.controlador_login import ControladorLogin
 
-def iniciar_sistema():
+
+def iniciar_sistema() -> None:
     app = QApplication(sys.argv)
-    
-    # 1. Instanciamos la ventana de login
+
+    # 1. Verificar conexión con el servidor centralizado MySQL (Radmin VPN / .env)
+    conectado, mensaje = verificar_conexion()
+    if not conectado:
+        QMessageBox.critical(
+            None,
+            "Error de conexión — Sistema Atenea",
+            f"{mensaje}\n\nEl sistema se cerrará hasta restablecer la conexión.",
+        )
+        sys.exit(1)
+
+    # 2. Instanciar ventana de acceso y vincular controlador con detección de roles
     ventana_login = VentanaLogin()
-    
-    # 2. Instanciamos el controlador de login (que ya valida con la seguridad de Samuel)
     controlador_login = ControladorLogin(ventana_login)
-    
-    # 3. Mostramos la ventana de inicio de sesión
+    ventana_login.controlador = controlador_login
+
+    # 3. Mostrar interfaz inicial y arrancar bucle de eventos
     ventana_login.show()
-    
     sys.exit(app.exec())
+
 
 if __name__ == "__main__":
     iniciar_sistema()
