@@ -1,197 +1,363 @@
 
-"""Genera estadísticas de pupilos registrados en SQLite."""
+"""Generación de gráficos estadísticos del Sistema Atenea."""
 
-import argparse
-import sys
 from pathlib import Path
 
 import pandas as pd
+import matplotlib
+
+matplotlib.use("Agg")
+
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 
-# Ruta principal del proyecto
-RAIZ_PROYECTO = Path(__file__).resolve().parent.parent
-
-if str(RAIZ_PROYECTO) not in sys.path:
-    sys.path.insert(0, str(RAIZ_PROYECTO))
-
-# Importar función de la base de datos
+from database.conexion import conectar_bd
 from database.crud_pupilos import obtener_pupilos
+from database.crud_agoras import obtener_agoras
 
-# Colores del proyecto
-AZUL_PROFUNDO = "#14243A"
+
+# Paleta institucional
+AZUL = "#14243A"
 DORADO = "#D7B45A"
 BLANCO = "#F5F7FA"
-
-# Ruta donde se guardará el gráfico
-RUTA_REPORTE = (
-    Path(__file__).resolve().parent / "reporte_pupilos.png"
-)
+VERDE = "#438A72"
+ROJO = "#C65D57"
+GRIS = "#64748B"
 
 
-def generar_grafico(campo="carrera", mostrar=False):
+def crear_figura(titulo, figsize=(12, 7)):
+    """Configura la apariencia institucional."""
 
-    # Validar campo seleccionado
-    if campo not in ["carrera", "ciclo"]:
-        raise ValueError(
-            "El campo debe ser 'carrera' o 'ciclo'."
+    fig, ax = plt.subplots(figsize=figsize)
+
+    fig.patch.set_facecolor(AZUL)
+    ax.set_facecolor(AZUL)
+
+    ax.set_title(
+        titulo,
+        color=DORADO,
+        fontsize=18,
+        fontweight="bold",
+        pad=20
+    )
+
+    ax.tick_params(colors=BLANCO)
+
+    for borde in ax.spines.values():
+        borde.set_visible(False)
+
+    return fig, ax
+
+
+def guardar_grafico(fig, ruta_salida):
+    """Guarda el gráfico como imagen PNG."""
+
+    ruta = Path(ruta_salida)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+
+    try:
+        fig.tight_layout()
+
+        fig.savefig(
+            ruta,
+            dpi=200,
+            bbox_inches="tight",
+            facecolor=AZUL
         )
 
-    # Obtener pupilos desde SQLite
-    datos = obtener_pupilos()
+        print(f"Gráfico generado: {ruta}")
 
-    # Convertir datos a DataFrame
+        return str(ruta)
+
+    finally:
+        plt.close(fig)
+
+
+def grafico_pupilos_por_carrera(
+    ruta_salida: str = "docs/img/pupilos_carrera.png"
+) -> str | None:
+    """Genera un gráfico horizontal de pupilos por carrera."""
+
+    datos = obtener_pupilos()
     df = pd.DataFrame(datos)
 
-    # Verificar si existen registros
     if df.empty:
-        print("No hay pupilos registrados.")
         return None
 
-    # Verificar columna
-    if campo not in df.columns:
-        print(f"No existe la columna: {campo}")
-        print("Columnas disponibles:", list(df.columns))
-        return None
-
-    # Agrupar y contar pupilos
     conteo = (
-        df[campo]
+        df["carrera"]
         .fillna("Sin especificar")
-        .astype(str)
-        .str.strip()
-        .replace("", "Sin especificar")
         .value_counts()
     )
 
-    # Crear figura
-    fig, ax = plt.subplots(figsize=(10, 6))
+    fig, ax = crear_figura(
+        "Distribución de pupilos por carrera"
+    )
 
-    # Aplicar colores
-    fig.patch.set_facecolor(AZUL_PROFUNDO)
-    ax.set_facecolor(AZUL_PROFUNDO)
-
-    # Crear gráfico de barras
-    barras = ax.bar(
+    barras = ax.barh(
         conteo.index,
+        conteo.values,
+        color=DORADO
+    )
+
+    ax.invert_yaxis()
+
+    ax.bar_label(
+        barras,
+        padding=5,
+        color=BLANCO
+    )
+
+    ax.set_xlabel(
+        "Cantidad de pupilos",
+        color=BLANCO
+    )
+
+    ax.set_xlim(0, max(conteo.values) * 1.20 + 1)
+
+    ax.xaxis.set_major_locator(
+        MaxNLocator(integer=True)
+    )
+
+    ax.grid(axis="x", alpha=0.15)
+    ax.set_axisbelow(True)
+
+    return guardar_grafico(fig, ruta_salida)
+
+
+def grafico_pupilos_por_ciclo(
+    ruta_salida: str = "docs/img/pupilos_ciclo.png"
+) -> str | None:
+    """Genera un gráfico vertical de pupilos por ciclo."""
+
+    datos = obtener_pupilos()
+    df = pd.DataFrame(datos)
+
+    if df.empty:
+        return None
+
+    ciclos = pd.to_numeric(
+        df["ciclo"],
+        errors="coerce"
+    )
+
+    conteo = ciclos.value_counts().reindex(
+        range(1, 10),
+        fill_value=0
+    )
+
+    if conteo.sum() == 0:
+        return None
+
+    fig, ax = crear_figura(
+        "Distribución de pupilos por ciclo"
+    )
+
+    barras = ax.bar(
+        conteo.index.astype(str),
         conteo.values,
         color=DORADO,
         width=0.65
     )
 
-    # Título
-    ax.set_title(
-        f"Distribución de pupilos por {campo}",
-        fontsize=17,
-        fontweight="bold",
-        color=DORADO,
-        pad=20
-    )
-
-    # Etiquetas
-    ax.set_xlabel(
-        campo.capitalize(),
-        fontsize=12,
+    ax.bar_label(
+        barras,
+        padding=5,
         color=BLANCO
     )
 
-    ax.set_ylabel(
-        "Cantidad de pupilos",
-        fontsize=12,
-        color=BLANCO
+    ax.set_xlabel("Ciclo académico", color=BLANCO)
+    ax.set_ylabel("Cantidad de pupilos", color=BLANCO)
+
+    ax.set_ylim(0, max(conteo.values) * 1.20 + 1)
+
+    ax.yaxis.set_major_locator(
+        MaxNLocator(integer=True)
     )
 
-    # Configurar ejes
-    ax.tick_params(
-        axis="x",
-        colors=BLANCO,
-        labelrotation=30
-    )
-
-    ax.tick_params(
-        axis="y",
-        colors=BLANCO
-    )
-
-    # Cuadrícula
-    ax.grid(
-        axis="y",
-        linestyle="--",
-        alpha=0.2,
-        color=BLANCO
-    )
-
+    ax.grid(axis="y", alpha=0.15)
     ax.set_axisbelow(True)
 
-    # Ocultar bordes
-    for borde in ax.spines.values():
-        borde.set_visible(False)
+    return guardar_grafico(fig, ruta_salida)
 
-    # Mostrar cantidades sobre cada barra
-    for barra in barras:
-        altura = barra.get_height()
 
-        ax.annotate(
-            str(int(altura)),
-            xy=(
-                barra.get_x() + barra.get_width() / 2,
-                altura
-            ),
-            xytext=(0, 5),
-            textcoords="offset points",
-            ha="center",
-            color=BLANCO,
-            fontweight="bold"
-        )
+def grafico_estado_asistencias(
+    ruta_salida: str = "docs/img/asistencias_estado.png"
+) -> str | None:
+    """Genera un gráfico de dona sobre las asistencias."""
 
-    # Ajustar espacio superior
-    ax.set_ylim(0, max(conteo.values) * 1.2 + 0.5)
+    conexion = conectar_bd()
 
-    plt.tight_layout()
+    if conexion is None:
+        raise ConnectionError("No se pudo conectar a MySQL.")
 
-    # Guardar imagen
-    plt.savefig(
-        RUTA_REPORTE,
-        dpi=200,
-        bbox_inches="tight",
-        facecolor=AZUL_PROFUNDO
+    cursor = None
+
+    try:
+        cursor = conexion.cursor(dictionary=True)
+
+        cursor.execute("""
+            SELECT estado, COUNT(*) AS cantidad
+            FROM asistencias
+            GROUP BY estado
+        """)
+
+        datos = cursor.fetchall()
+
+    finally:
+        if cursor is not None:
+            cursor.close()
+
+        conexion.close()
+
+    df = pd.DataFrame(datos)
+
+    if df.empty:
+        return None
+
+    df["estado"] = (
+        df["estado"]
+        .fillna("Sin especificar")
+        .str.strip()
+        .str.capitalize()
     )
 
-    print("Gráfico generado correctamente.")
-    print(f"Guardado en: {RUTA_REPORTE}")
+    conteo = df.groupby("estado")["cantidad"].sum()
 
-    # Mostrar gráfico opcionalmente
-    if mostrar:
-        plt.show()
+    total = conteo.sum()
 
-    plt.close(fig)
+    if total == 0:
+        return None
 
-    return RUTA_REPORTE
+    colores_estado = {
+        "Presente": VERDE,
+        "Ausente": ROJO,
+        "Tardanza": DORADO
+    }
 
+    colores = [
+        colores_estado.get(estado, GRIS)
+        for estado in conteo.index
+    ]
 
-def main():
-
-    parser = argparse.ArgumentParser(
-        description="Estadísticas de pupilos"
+    fig, ax = crear_figura(
+        "Estado general de asistencias"
     )
 
-    parser.add_argument(
-        "--campo",
-        choices=["carrera", "ciclo"],
-        default="carrera"
+    etiquetas = [
+        f"{estado} ({cantidad})"
+        for estado, cantidad in conteo.items()
+    ]
+
+    ax.pie(
+        conteo.values,
+        labels=etiquetas,
+        colors=colores,
+        autopct="%1.1f%%",
+        startangle=90,
+        pctdistance=0.78,
+        wedgeprops={
+            "width": 0.45,
+            "edgecolor": AZUL
+        },
+        textprops={
+            "color": BLANCO,
+            "fontsize": 11
+        }
     )
 
-    parser.add_argument(
-        "--mostrar",
-        action="store_true"
+    ax.text(
+        0, 0,
+        f"{total}\nAsistencias",
+        ha="center",
+        va="center",
+        color=BLANCO,
+        fontsize=15,
+        fontweight="bold"
     )
 
-    args = parser.parse_args()
+    ax.set_aspect("equal")
 
-    generar_grafico(
-        campo=args.campo,
-        mostrar=args.mostrar
+    return guardar_grafico(fig, ruta_salida)
+
+
+def grafico_ocupacion_agoras(
+    ruta_salida: str = "docs/img/ocupacion_agoras.png"
+) -> str | None:
+    """Compara los cupos ocupados y máximos de cada Ágora."""
+
+    datos = obtener_agoras()
+    df = pd.DataFrame(datos)
+
+    if df.empty:
+        return None
+
+    df["total_pupilos"] = pd.to_numeric(
+        df["total_pupilos"],
+        errors="coerce"
+    ).fillna(0)
+
+    df["cupo_maximo"] = pd.to_numeric(
+        df["cupo_maximo"],
+        errors="coerce"
+    ).fillna(0)
+
+    fig, ax = crear_figura(
+        "Ocupación de Ágoras",
+        figsize=(14, 8)
     )
+
+    posiciones = list(range(len(df)))
+
+    ax.barh(
+        posiciones,
+        df["cupo_maximo"],
+        color=GRIS,
+        label="Cupo máximo"
+    )
+
+    barras = ax.barh(
+        posiciones,
+        df["total_pupilos"],
+        color=DORADO,
+        height=0.45,
+        label="Pupilos inscritos"
+    )
+
+    ax.set_yticks(posiciones)
+    ax.set_yticklabels(df["nombre_agora"])
+    ax.invert_yaxis()
+
+    ax.bar_label(
+        barras,
+        padding=5,
+        color=BLANCO
+    )
+
+    ax.set_xlabel("Cantidad de pupilos", color=BLANCO)
+
+    maximo = max(
+        df["cupo_maximo"].max(),
+        df["total_pupilos"].max()
+    )
+
+    ax.set_xlim(0, maximo * 1.20 + 1)
+
+    ax.legend(
+        facecolor=AZUL,
+        labelcolor=BLANCO,
+        edgecolor=GRIS
+    )
+
+    ax.grid(axis="x", alpha=0.15)
+    ax.set_axisbelow(True)
+
+    return guardar_grafico(fig, ruta_salida)
 
 
 if __name__ == "__main__":
-    main()
+
+    grafico_pupilos_por_carrera()
+    grafico_pupilos_por_ciclo()
+    grafico_estado_asistencias()
+    grafico_ocupacion_agoras()
