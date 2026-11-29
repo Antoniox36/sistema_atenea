@@ -1,6 +1,8 @@
 import sys
+from pathlib import Path
 
 from PySide6.QtCore import Qt  # pyright: ignore[reportMissingImports]
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (  # pyright: ignore[reportMissingImports]
     QApplication,
     QFrame,
@@ -19,6 +21,9 @@ class VentanaLogin(QMainWindow):
         super().__init__()
         self.setWindowTitle("Atenea | Ingreso")
         self.setFixedSize(760, 440)
+        logo_path = Path(__file__).parent / "assets" / "atenea.png"
+        if logo_path.is_file():
+            self.setWindowIcon(QIcon(str(logo_path)))
         
         # Elimina la barra de título y los marcos nativos de Windows
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
