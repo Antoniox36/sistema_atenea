@@ -6,31 +6,6 @@ from mysql.connector import Error
 from database.conexion import conectar_bd
 
 
-def registrar_pupilo(carnet: str, nombre: str, carrera: str, ciclo: int, correo: str = "") -> bool:
-    """Inserta un nuevo pupilo en la base de datos MySQL."""
-    conexion = conectar_bd()
-    if not conexion:
-        return False
-
-    cursor = None
-    try:
-        cursor = conexion.cursor()
-        consulta = """
-            INSERT INTO pupilos (carnet, nombre, carrera, ciclo, correo)
-            VALUES (%s, %s, %s, %s, %s)
-        """
-        cursor.execute(consulta, (carnet, nombre, carrera, ciclo, correo or None))
-        conexion.commit()
-        return True
-    except Error as e:
-        print(f"[DB ERROR] Error al registrar pupilo: {e}")
-        return False
-    finally:
-        if cursor:
-            cursor.close()
-        conexion.close()
-
-
 def obtener_pupilos() -> list[dict]:
     """Retorna todos los pupilos registrados como lista de diccionarios."""
     conexion = conectar_bd()

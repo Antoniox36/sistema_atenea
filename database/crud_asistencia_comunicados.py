@@ -49,16 +49,17 @@ def obtener_asistencias_agora(id_agora: int) -> list[dict]:
         consulta = """
             SELECT
                 ast.id_asistencia,
-                ast.fecha_sesion,
+                ast.fecha_sesion, s.tema AS tema_sesion, s.inicio AS inicio_sesion,
                 p.carnet,
                 p.nombre AS pupilo,
                 p.carrera,
                 ast.estado,
                 ast.observacion
             FROM asistencias ast
+            LEFT JOIN sesiones_refuerzo s ON s.id_sesion=ast.id_sesion
             INNER JOIN pupilos p ON ast.id_pupilo = p.id_pupilo
             WHERE ast.id_agora = %s
-            ORDER BY ast.fecha_sesion DESC, p.nombre ASC
+            ORDER BY ast.fecha_sesion DESC, s.inicio DESC, p.nombre ASC
         """
         cursor.execute(consulta, (id_agora,))
         return cursor.fetchall()

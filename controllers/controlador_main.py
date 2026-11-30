@@ -6,7 +6,6 @@ from PySide6.QtWidgets import QMessageBox, QTableWidgetItem
 from security.sesion_activa import obtener_id_perfil, obtener_sesion
 from ui.ventana_partenon import VentanaPartenon
 from controllers.validaciones import (
-    validar_pupilo,
     validar_agora,
     validar_desafio,
     validar_edicto,
@@ -39,12 +38,6 @@ class ControladorMain:
     # ------------------------------------------------------------------
     def _conectar_eventos(self):
         # Página 0: Pupilos y Ágoras
-        self.ventana.btn_registrar_pupilo.clicked.connect(self.registrar_pupilo)
-        if hasattr(self.ventana.spin_ciclo, "returnPressed"):
-            self.ventana.spin_ciclo.returnPressed.connect(self.registrar_pupilo)
-        else:
-            self.ventana.spin_ciclo.lineEdit().returnPressed.connect(self.registrar_pupilo)
-
         self.ventana.btn_crear_agora.clicked.connect(self.crear_agora)
         self.ventana.combo_agora_inscripcion.currentIndexChanged.connect(self.cargar_candidatos)
         self.ventana.btn_inscribir_pupilo.clicked.connect(self.inscribir_pupilo)
@@ -59,6 +52,7 @@ class ControladorMain:
         self.ventana.combo_agora_asistencia.currentIndexChanged.connect(
             self._al_cambiar_agora_asistencia
         )
+        self.ventana.combo_sesion_asistencia.currentIndexChanged.connect(self._cargar_lista_sesion)
         self.ventana.btn_actualizar_asistencia.clicked.connect(self._al_cambiar_agora_asistencia)
         self.ventana.btn_registrar_asistencia.clicked.connect(self.registrar_asistencia)
 
@@ -105,36 +99,6 @@ class ControladorMain:
             filas_tabla.append([id_p, carnet, nombre, carrera, ciclo, correo])
 
         self._poblar_tabla(self.ventana.tabla_pupilos, filas_tabla)
-
-    def registrar_pupilo(self):
-        carnet = self.ventana.input_carnet.text().strip()
-        nombre = self.ventana.input_nombre_pupilo.text().strip()
-        carrera = self.ventana.input_carrera.text().strip()
-        ciclo = self.ventana.spin_ciclo.value()
-        correo = self.ventana.input_correo_pupilo.text().strip()
-
-        es_valido, mensaje = validar_pupilo(carnet, nombre, carrera, ciclo, correo)
-        if not es_valido:
-            QMessageBox.warning(self.ventana, "Validación de Pupilo", mensaje)
-            return
-
-        exito = crud_pupilos.registrar_pupilo(carnet, nombre, carrera, ciclo, correo)
-        if not exito:
-            QMessageBox.critical(
-                self.ventana,
-                "Error al registrar",
-                "No se pudo registrar el pupilo. Verifica que el carnet no esté duplicado.",
-            )
-            return
-
-        self.ventana.input_carnet.clear()
-        self.ventana.input_nombre_pupilo.clear()
-        self.ventana.input_carrera.clear()
-        self.ventana.spin_ciclo.setValue(1)
-        self.ventana.input_correo_pupilo.clear()
-
-        self.cargar_pupilos()
-        QMessageBox.information(self.ventana, "Pupilo registrado", "El pupilo fue registrado correctamente.")
 
     def cargar_materias(self):
         self.ventana.combo_materia.clear()
@@ -380,12 +344,38 @@ class ControladorMain:
     # ------------------------------------------------------------------
     def _al_cambiar_agora_asistencia(self):
         id_agora = self.ventana.combo_agora_asistencia.currentData()
+        combo = self.ventana.combo_sesion_asistencia
+        anterior = combo.currentData()
+        combo.blockSignals(True)
+        combo.clear()
+        error = ""
+        try:
+            if id_agora is not None:
+                filas = asistencia_grupo.sesiones_hoy(id_agora, self.id_tutor)
+                for fila in filas:
+                    combo.addItem(f"{fila['inicio']:%H:%M}–{fila['fin']:%H:%M} · {fila['tema']}", fila["id_sesion"])
+                if not filas:
+                    combo.addItem("Registro diario · sin sesión programada", None)
+                indice = combo.findData(anterior)
+                if indice >= 0:
+                    combo.setCurrentIndex(indice)
+        except ValueError as exc:
+            error = str(exc)
+        finally:
+            combo.blockSignals(False)
+        self._cargar_lista_sesion()
+        if error:
+            self.ventana.fecha_asistencia.setText(error)
+
+    def _cargar_lista_sesion(self):
+        id_agora = self.ventana.combo_agora_asistencia.currentData()
+        combo = self.ventana.combo_sesion_asistencia
         self.fecha_lista = None
         self.filas_asistencia = []
         estado = "Selecciona un grupo."
-        if id_agora is not None:
+        if id_agora is not None and combo.count():
             try:
-                self.fecha_lista, self.filas_asistencia = asistencia_grupo.cargar(id_agora, self.id_tutor)
+                self.fecha_lista, self.filas_asistencia = asistencia_grupo.cargar(id_agora, self.id_tutor, combo.currentData())
                 estado = f"Fecha en El Salvador: {self.fecha_lista} · Inscritos: {len(self.filas_asistencia)}"
             except ValueError as error:
                 estado = str(error)
@@ -403,6 +393,7 @@ class ControladorMain:
         for a in asistencias:
             filas_tabla.append([
                 a.get("fecha_sesion", ""),
+                (f"{a['inicio_sesion']:%H:%M} · {a['tema_sesion']}" if a.get("inicio_sesion") else "Registro diario"),
                 a.get("carnet", ""),
                 a.get("pupilo", ""),
                 a.get("carrera", ""),
@@ -421,13 +412,14 @@ class ControladorMain:
         resumen = " · ".join(f"{e}: {estados.count(e)}" for e in ("Presente", "Tardanza", "Ausente"))
         confirmar = QMessageBox.question(
             self.ventana, "Confirmar asistencia",
-            f"{self.fecha_lista} — {resumen}\n¿Guardar esta lista?",
+            f"{self.fecha_lista} · {self.ventana.combo_sesion_asistencia.currentText()} — {resumen}\n¿Guardar esta lista?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
         )
         if confirmar != QMessageBox.StandardButton.Yes:
             return
         try:
-            asistencia_grupo.guardar(id_agora, self.id_tutor, self.fecha_lista, self.filas_asistencia, cambios)
+            asistencia_grupo.guardar(id_agora, self.id_tutor, self.fecha_lista, self.filas_asistencia, cambios,
+                                      self.ventana.combo_sesion_asistencia.currentData())
         except ValueError as error:
             QMessageBox.warning(self.ventana, "Asistencia", str(error))
             return

@@ -4,7 +4,7 @@ from typing import Mapping
 
 from ui.mensajes import Mensajes
 from ui.recursos import Recursos
-from ui.calendario import Calendario
+from ui.calendario import Calendario, POPUP
 from ui.inicio import Inicio
 
 from PySide6.QtCore import QEvent, QPoint, Qt, Signal
@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QListView,
     QMainWindow,
     QPushButton,
     QScrollArea,
@@ -266,29 +267,6 @@ class VentanaPartenon(QMainWindow):
         forms_layout.setHorizontalSpacing(14)
         forms_layout.setVerticalSpacing(14)
 
-        pupilo_card, pupilo_layout = self._tarjeta("Registrar pupilo", "Información del perfil académico.")
-        self.input_carnet = QLineEdit()
-        self.input_carnet.setPlaceholderText("Ej. 20240001")
-        self.input_nombre_pupilo = QLineEdit()
-        self.input_nombre_pupilo.setPlaceholderText("Nombre completo")
-        self.input_carrera = QLineEdit()
-        self.input_carrera.setPlaceholderText("Carrera")
-        self.spin_ciclo = _SpinBoxCiclo()
-        self.spin_ciclo.setRange(1, 10)
-        self.spin_ciclo.setValue(1)
-        self.input_correo_pupilo = QLineEdit()
-        self.input_correo_pupilo.setPlaceholderText("correo@institucion.edu")
-        for label, field in (
-            ("Carnet", self.input_carnet),
-            ("Nombre", self.input_nombre_pupilo),
-            ("Carrera", self.input_carrera),
-            ("Ciclo", self.spin_ciclo),
-            ("Correo", self.input_correo_pupilo),
-        ):
-            self._agregar_campo(pupilo_layout, label, field)
-        self.btn_registrar_pupilo = self._boton_primario("Registrar pupilo")
-        pupilo_layout.addWidget(self.btn_registrar_pupilo)
-
         agora_card, agora_layout = self._tarjeta("Crear grupo de refuerzo", "Indique qué van a practicar y qué nivel se espera.")
         self.input_nombre_agora = QLineEdit()
         self.input_nombre_agora.setPlaceholderText("Nombre del grupo")
@@ -318,10 +296,7 @@ class VentanaPartenon(QMainWindow):
         self.btn_crear_agora = self._boton_primario("Crear grupo de refuerzo")
         agora_layout.addWidget(self.btn_crear_agora)
 
-        forms_layout.addWidget(pupilo_card, 0, 0)
-        forms_layout.addWidget(agora_card, 0, 1)
-        forms_layout.setColumnStretch(0, 1)
-        forms_layout.setColumnStretch(1, 1)
+        forms_layout.addWidget(agora_card, 0, 0)
         layout.addWidget(forms)
 
         enrollment, enrollment_layout = self._tarjeta("Inscripción", "Elija un grupo y marque los pupilos de cualquier carrera.")
@@ -343,12 +318,6 @@ class VentanaPartenon(QMainWindow):
         table_layout.addWidget(self.tabla_pupilos)
         layout.addWidget(table_card)
 
-        # Alias de compatibilidad para el controlador existente del Laboratorio 1.
-        self.carnet = self.input_carnet
-        self.nombre = self.input_nombre_pupilo
-        self.carrera = self.input_carrera
-        self.ciclo = self.spin_ciclo
-        self.boton_registrar = self.btn_registrar_pupilo
         return self._envolver_pagina(page)
 
     def _crear_pagina_desafios(self) -> QWidget:
@@ -419,6 +388,12 @@ class VentanaPartenon(QMainWindow):
         form_card, form_layout = self._tarjeta("Asistencia de hoy", "Marca a quienes asistieron. Confirma la lista para guardar.")
         self.combo_agora_asistencia = QComboBox()
         form_layout.addWidget(self.combo_agora_asistencia)
+        self.combo_sesion_asistencia = QComboBox()
+        self.combo_sesion_asistencia.setAccessibleName("Sesión de hoy")
+        for selector in (self.combo_agora_asistencia, self.combo_sesion_asistencia):
+            selector.setView(QListView())
+            selector.view().setStyleSheet(POPUP)
+        form_layout.addWidget(self.combo_sesion_asistencia)
         self.fecha_asistencia = QLabel()
         self.fecha_asistencia.setObjectName("fieldLabel")
         form_layout.addWidget(self.fecha_asistencia)
@@ -434,7 +409,7 @@ class VentanaPartenon(QMainWindow):
 
         table_card, table_layout = self._tarjeta("Registro de asistencia", "Historial de sesiones.")
         self.tabla_asistencias = self._crear_tabla(
-            ["Fecha", "Carnet", "Pupilo", "Carrera", "Estado", "Observación"]
+            ["Fecha", "Sesión", "Carnet", "Pupilo", "Carrera", "Estado", "Observación"]
         )
         table_layout.addWidget(self.tabla_asistencias)
         layout.addWidget(table_card)
@@ -662,7 +637,8 @@ class VentanaPartenon(QMainWindow):
             QLabel#cardTitle { color: #1D2D42; font-size: 14px; font-weight: 700; }
             QLabel#fieldLabel { color: #354255; font-size: 10px; font-weight: 600; }
             QFrame#surfaceCard { background: white; border: 1px solid #E1E6EC; border-radius: 8px; }
-            QLineEdit, QComboBox, QSpinBox, QTextEdit {
+            QLineEdit,
+    QListView, QComboBox, QSpinBox, QTextEdit {
                 background: #FBFCFD; border: 1px solid #D8DEE6; border-radius: 5px;
                 color: #202B3A; font-size: 11px; min-height: 20px; padding: 6px 8px;
                 selection-background-color: #52657A;
