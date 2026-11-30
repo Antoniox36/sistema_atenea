@@ -1,0 +1,38 @@
+from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QLineEdit, QListView,
+                               QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
+from ui.calendario import POPUP
+
+
+class Mensajes(QWidget):
+    def __init__(self):
+        super().__init__()
+        columna = QVBoxLayout(self)
+        fila = QHBoxLayout()
+        titulo = QLabel("Buzón de mensajes")
+        titulo.setObjectName("sectionHeading")
+        fila.addWidget(titulo, 1)
+        self.actualizar = QPushButton("Actualizar")
+        fila.addWidget(self.actualizar)
+        columna.addLayout(fila)
+        self.buscar = QLineEdit()
+        self.buscar.setPlaceholderText("Buscar destinatario por nombre o usuario")
+        columna.addWidget(self.buscar)
+        self.contacto = QComboBox()
+        self.contacto.setView(QListView())
+        self.contacto.view().setStyleSheet(POPUP)
+        columna.addWidget(self.contacto)
+        self.anteriores = QPushButton("Ver mensajes anteriores")
+        columna.addWidget(self.anteriores)
+        self.hilo = QPlainTextEdit()
+        self.hilo.setReadOnly(True)
+        self.hilo.setMinimumHeight(200)
+        self.hilo.setStyleSheet("background:white;color:#193650;border:1px solid #cfdde6;padding:8px;")
+        columna.addWidget(self.hilo, 1)
+        self.borrador = QPlainTextEdit()
+        self.borrador.setMaximumHeight(94)
+        self.borrador.setPlaceholderText("Escribe un mensaje")
+        self.borrador.setStyleSheet(self.hilo.styleSheet())
+        columna.addWidget(self.borrador)
+        self.enviar = QPushButton("Enviar mensaje")
+        self.enviar.setObjectName("primaryButton")
+        columna.addWidget(self.enviar)

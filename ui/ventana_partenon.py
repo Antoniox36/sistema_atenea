@@ -2,6 +2,11 @@ import sys
 from pathlib import Path
 from typing import Mapping
 
+from ui.mensajes import Mensajes
+from ui.recursos import Recursos
+from ui.calendario import Calendario
+from ui.inicio import Inicio
+
 from PySide6.QtCore import QEvent, QPoint, Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
@@ -24,6 +29,10 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+
+from ui.lista_asistencia import ListaAsistencia
+from ui.selector_pupilos import SelectorPupilos
 
 
 class _SpinBoxCiclo(QSpinBox):
@@ -101,11 +110,19 @@ class VentanaPartenon(QMainWindow):
         sidebar_layout.addSpacing(24)
         sidebar_layout.addWidget(nav_heading)
 
-        self.btn_nav_pupilos = self._crear_boton_navegacion("Pupilos y Ágoras", 0)
-        self.btn_nav_desafios = self._crear_boton_navegacion("Desafíos y Buzones", 1)
-        self.btn_nav_asistencia = self._crear_boton_navegacion("Asistencia", 2)
-        self.btn_nav_edictos = self._crear_boton_navegacion("Edictos", 3)
+        self.btn_nav_calendario = self._crear_boton_navegacion("Calendario", 5)
+        self.btn_nav_recursos = self._crear_boton_navegacion("Recursos", 6)
+        self.btn_nav_mensajes = self._crear_boton_navegacion("Mensajes", 7)
+        self.btn_nav_inicio = self._crear_boton_navegacion("Inicio", 0)
+        self.btn_nav_pupilos = self._crear_boton_navegacion("Pupilos y grupos", 1)
+        self.btn_nav_desafios = self._crear_boton_navegacion("Desafíos y Buzones", 2)
+        self.btn_nav_asistencia = self._crear_boton_navegacion("Asistencia", 3)
+        self.btn_nav_edictos = self._crear_boton_navegacion("Edictos", 4)
         for button in (
+            self.btn_nav_inicio,
+            self.btn_nav_calendario,
+            self.btn_nav_recursos,
+            self.btn_nav_mensajes,
             self.btn_nav_pupilos,
             self.btn_nav_desafios,
             self.btn_nav_asistencia,
@@ -157,7 +174,7 @@ class VentanaPartenon(QMainWindow):
         title_layout = QVBoxLayout(title_container)
         title_layout.setContentsMargins(0, 0, 0, 0)
         title_layout.setSpacing(1)
-        self.page_title = QLabel("Pupilos y Ágoras")
+        self.page_title = QLabel("Inicio")
         self.page_title.setObjectName("pageTitle")
         subtitle = QLabel("Administración académica")
         subtitle.setObjectName("pageSubtitle")
@@ -201,6 +218,8 @@ class VentanaPartenon(QMainWindow):
 
         self.stacked_paginas = QStackedWidget()
         self.stacked_paginas.setObjectName("stackedPages")
+        self.inicio = Inicio(tutor=True)
+        self.stacked_paginas.addWidget(self.inicio)
         for page in (
             self._crear_pagina_pupilos(),
             self._crear_pagina_desafios(),
@@ -208,6 +227,15 @@ class VentanaPartenon(QMainWindow):
             self._crear_pagina_edictos(),
         ):
             self.stacked_paginas.addWidget(page)
+        self.calendario = Calendario(tutor=True)
+        self.pagina_calendario = self._envolver_pagina(self.calendario)
+        self.stacked_paginas.addWidget(self.pagina_calendario)
+        self.recursos = Recursos(tutor=True)
+        self.pagina_recursos = self._envolver_pagina(self.recursos)
+        self.stacked_paginas.addWidget(self.pagina_recursos)
+        self.mensajes = Mensajes()
+        self.pagina_mensajes = self._envolver_pagina(self.mensajes)
+        self.stacked_paginas.addWidget(self.pagina_mensajes)
         content_layout.addWidget(self.stacked_paginas, 1)
         self._actualizar_navegacion(0)
 
@@ -230,7 +258,7 @@ class VentanaPartenon(QMainWindow):
         page = self._pagina_desplazable()
         layout = page.layout()
         assert isinstance(layout, QVBoxLayout)
-        layout.addWidget(self._encabezado_pagina("Pupilos y Ágoras", "Gestione perfiles y espacios de aprendizaje."))
+        layout.addWidget(self._encabezado_pagina("Pupilos y grupos", "Gestione perfiles y espacios de aprendizaje."))
 
         forms = QWidget()
         forms_layout = QGridLayout(forms)
@@ -261,12 +289,18 @@ class VentanaPartenon(QMainWindow):
         self.btn_registrar_pupilo = self._boton_primario("Registrar pupilo")
         pupilo_layout.addWidget(self.btn_registrar_pupilo)
 
-        agora_card, agora_layout = self._tarjeta("Crear Ágora", "Defina una materia y su horario.")
+        agora_card, agora_layout = self._tarjeta("Crear grupo de refuerzo", "Indique qué van a practicar y qué nivel se espera.")
         self.input_nombre_agora = QLineEdit()
-        self.input_nombre_agora.setPlaceholderText("Nombre del Ágora")
+        self.input_nombre_agora.setPlaceholderText("Nombre del grupo")
         self.combo_materia = QComboBox()
         self.combo_materia.setEditable(True)
         self.combo_materia.setPlaceholderText("Seleccione o escriba una materia")
+        self.input_tema = QLineEdit()
+        self.input_tema.setMaxLength(160)
+        self.input_tema.setPlaceholderText("Ej. Sistemas de ecuaciones")
+        self.input_nivel = QLineEdit()
+        self.input_nivel.setMaxLength(60)
+        self.input_nivel.setPlaceholderText("Ej. Introducción al álgebra")
         self.input_horario = QLineEdit()
         self.input_horario.setPlaceholderText("Ej. Lunes 10:00–12:00")
         self.spin_cupo = QSpinBox()
@@ -275,11 +309,13 @@ class VentanaPartenon(QMainWindow):
         for label, field in (
             ("Nombre", self.input_nombre_agora),
             ("Materia", self.combo_materia),
+            ("Tema", self.input_tema),
+            ("Nivel esperado", self.input_nivel),
             ("Horario", self.input_horario),
             ("Cupo máximo", self.spin_cupo),
         ):
             self._agregar_campo(agora_layout, label, field)
-        self.btn_crear_agora = self._boton_primario("Crear Ágora")
+        self.btn_crear_agora = self._boton_primario("Crear grupo de refuerzo")
         agora_layout.addWidget(self.btn_crear_agora)
 
         forms_layout.addWidget(pupilo_card, 0, 0)
@@ -288,17 +324,16 @@ class VentanaPartenon(QMainWindow):
         forms_layout.setColumnStretch(1, 1)
         layout.addWidget(forms)
 
-        enrollment, enrollment_layout = self._tarjeta("Inscripción", "Asigne un pupilo a un Ágora.")
+        enrollment, enrollment_layout = self._tarjeta("Inscripción", "Elija un grupo y marque los pupilos de cualquier carrera.")
         row = QHBoxLayout()
         self.combo_agora_inscripcion = QComboBox()
-        self.combo_agora_inscripcion.setPlaceholderText("Seleccione un Ágora")
-        self.combo_pupilo_inscripcion = QComboBox()
-        self.combo_pupilo_inscripcion.setPlaceholderText("Seleccione un pupilo")
-        self.btn_inscribir_pupilo = self._boton_primario("Inscribir pupilo")
+        self.combo_agora_inscripcion.setPlaceholderText("Seleccione un grupo")
+        self.selector_pupilos = SelectorPupilos()
+        self.btn_inscribir_pupilo = self._boton_primario("Inscribir selección")
         row.addWidget(self.combo_agora_inscripcion, 1)
-        row.addWidget(self.combo_pupilo_inscripcion, 1)
-        row.addWidget(self.btn_inscribir_pupilo)
         enrollment_layout.addLayout(row)
+        enrollment_layout.addWidget(self.selector_pupilos)
+        enrollment_layout.addWidget(self.btn_inscribir_pupilo)
         layout.addWidget(enrollment)
 
         table_card, table_layout = self._tarjeta("Pupilos registrados", "Listado de perfiles académicos.")
@@ -324,7 +359,7 @@ class VentanaPartenon(QMainWindow):
 
         form_card, form_layout = self._tarjeta("Crear desafío", "Configure los detalles y la fecha límite.")
         self.combo_agora_desafio = QComboBox()
-        self.combo_agora_desafio.setPlaceholderText("Seleccione un Ágora")
+        self.combo_agora_desafio.setPlaceholderText("Seleccione un grupo")
         self.input_titulo_desafio = QLineEdit()
         self.input_titulo_desafio.setPlaceholderText("Título del desafío")
         self.txt_descripcion_desafio = QTextEdit()
@@ -335,7 +370,7 @@ class VentanaPartenon(QMainWindow):
         self.chk_buzon_abierto = QCheckBox("Buzón abierto")
         self.chk_buzon_abierto.setChecked(True)
         form_fields = QGridLayout()
-        self._agregar_campo_grid(form_fields, "Ágora", self.combo_agora_desafio, 0, 0)
+        self._agregar_campo_grid(form_fields, "Grupo", self.combo_agora_desafio, 0, 0)
         self._agregar_campo_grid(form_fields, "Título", self.input_titulo_desafio, 0, 1)
         self._agregar_campo_grid(form_fields, "Descripción", self.txt_descripcion_desafio, 1, 0)
         self._agregar_campo_grid(form_fields, "Fecha límite", self.input_fecha_limite, 1, 1)
@@ -362,7 +397,7 @@ class VentanaPartenon(QMainWindow):
 
         challenges, challenges_layout = self._tarjeta("Desafíos", "Estado y fecha límite de cada actividad.")
         self.tabla_desafios = self._crear_tabla(
-            ["ID", "Ágora", "Título", "Fecha Límite", "Buzón"]
+            ["ID", "Grupo", "Título", "Fecha Límite", "Buzón"]
         )
         challenges_layout.addWidget(self.tabla_desafios)
         layout.addWidget(challenges)
@@ -381,26 +416,20 @@ class VentanaPartenon(QMainWindow):
         assert isinstance(layout, QVBoxLayout)
         layout.addWidget(self._encabezado_pagina("Asistencia", "Registre la participación de cada pupilo."))
 
-        form_card, form_layout = self._tarjeta("Registrar asistencia", "Seleccione el Ágora, el pupilo y su estado.")
+        form_card, form_layout = self._tarjeta("Asistencia de hoy", "Marca a quienes asistieron. Confirma la lista para guardar.")
         self.combo_agora_asistencia = QComboBox()
-        self.combo_agora_asistencia.setPlaceholderText("Seleccione un Ágora")
-        self.combo_pupilo_asistencia = QComboBox()
-        self.combo_pupilo_asistencia.setPlaceholderText("Seleccione un pupilo")
-        self.input_fecha_sesion = QLineEdit()
-        self.input_fecha_sesion.setPlaceholderText("YYYY-MM-DD")
-        self.combo_estado_asistencia = QComboBox()
-        self.combo_estado_asistencia.addItems(["Presente", "Ausente", "Tardanza"])
-        self.input_observacion_asistencia = QLineEdit()
-        self.input_observacion_asistencia.setPlaceholderText("Observación (opcional)")
-        fields = QGridLayout()
-        self._agregar_campo_grid(fields, "Ágora", self.combo_agora_asistencia, 0, 0)
-        self._agregar_campo_grid(fields, "Pupilo", self.combo_pupilo_asistencia, 0, 1)
-        self._agregar_campo_grid(fields, "Fecha de sesión", self.input_fecha_sesion, 1, 0)
-        self._agregar_campo_grid(fields, "Estado", self.combo_estado_asistencia, 1, 1)
-        self._agregar_campo_grid(fields, "Observación", self.input_observacion_asistencia, 2, 0, 2)
-        form_layout.addLayout(fields)
-        self.btn_registrar_asistencia = self._boton_primario("Registrar asistencia")
-        form_layout.addWidget(self.btn_registrar_asistencia, alignment=Qt.AlignmentFlag.AlignRight)
+        form_layout.addWidget(self.combo_agora_asistencia)
+        self.fecha_asistencia = QLabel()
+        self.fecha_asistencia.setObjectName("fieldLabel")
+        form_layout.addWidget(self.fecha_asistencia)
+        self.lista_asistencia = ListaAsistencia()
+        form_layout.addWidget(self.lista_asistencia)
+        acciones = QHBoxLayout()
+        self.btn_actualizar_asistencia = self._boton_secundario("Actualizar lista")
+        self.btn_registrar_asistencia = self._boton_primario("Confirmar asistencia")
+        acciones.addWidget(self.btn_actualizar_asistencia)
+        acciones.addWidget(self.btn_registrar_asistencia)
+        form_layout.addLayout(acciones)
         layout.addWidget(form_card)
 
         table_card, table_layout = self._tarjeta("Registro de asistencia", "Historial de sesiones.")
@@ -417,23 +446,23 @@ class VentanaPartenon(QMainWindow):
         assert isinstance(layout, QVBoxLayout)
         layout.addWidget(self._encabezado_pagina("Edictos", "Publique comunicados para los pupilos."))
 
-        form_card, form_layout = self._tarjeta("Publicar comunicado", "El mensaje estará disponible para los pupilos del Ágora.")
+        form_card, form_layout = self._tarjeta("Publicar comunicado", "El mensaje estará disponible para los pupilos del grupo.")
         self.combo_agora_edicto = QComboBox()
-        self.combo_agora_edicto.setPlaceholderText("Seleccione un Ágora")
+        self.combo_agora_edicto.setPlaceholderText("Seleccione un grupo")
         self.input_titulo_edicto = QLineEdit()
         self.input_titulo_edicto.setPlaceholderText("Título del comunicado")
         self.txt_mensaje_edicto = QTextEdit()
         self.txt_mensaje_edicto.setPlaceholderText("Escriba el mensaje")
         self.txt_mensaje_edicto.setMinimumHeight(110)
-        self._agregar_campo(form_layout, "Ágora", self.combo_agora_edicto)
+        self._agregar_campo(form_layout, "Grupo", self.combo_agora_edicto)
         self._agregar_campo(form_layout, "Título", self.input_titulo_edicto)
         self._agregar_campo(form_layout, "Mensaje", self.txt_mensaje_edicto)
         self.btn_publicar_edicto = self._boton_primario("Publicar edicto")
         form_layout.addWidget(self.btn_publicar_edicto, alignment=Qt.AlignmentFlag.AlignRight)
         layout.addWidget(form_card)
 
-        table_card, table_layout = self._tarjeta("Comunicados publicados", "Edictos visibles para el Ágora.")
-        self.tabla_edictos = self._crear_tabla(["Fecha", "Ágora", "Tutor", "Título", "Mensaje"])
+        table_card, table_layout = self._tarjeta("Comunicados publicados", "Edictos visibles para el grupo.")
+        self.tabla_edictos = self._crear_tabla(["Fecha", "Grupo", "Tutor", "Título", "Mensaje"])
         table_layout.addWidget(self.tabla_edictos)
         layout.addWidget(table_card)
         return self._envolver_pagina(page)
@@ -543,16 +572,20 @@ class VentanaPartenon(QMainWindow):
         if not 0 <= index < self.stacked_paginas.count():
             return
         self.stacked_paginas.setCurrentIndex(index)
-        titles = ["Pupilos y Ágoras", "Desafíos y Buzones", "Asistencia", "Edictos"]
+        titles = ["Inicio", "Pupilos y grupos", "Desafíos y Buzones", "Asistencia", "Edictos", "Calendario", "Recursos", "Mensajes"]
         self.page_title.setText(titles[index])
         self._actualizar_navegacion(index)
 
     def _actualizar_navegacion(self, index: int) -> None:
         navigation = (
+            self.btn_nav_inicio,
             self.btn_nav_pupilos,
             self.btn_nav_desafios,
             self.btn_nav_asistencia,
             self.btn_nav_edictos,
+            self.btn_nav_calendario,
+            self.btn_nav_recursos,
+            self.btn_nav_mensajes,
         )
         for page_index, button in enumerate(navigation):
             button.setChecked(page_index == index)

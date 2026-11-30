@@ -72,7 +72,8 @@ def obtener_tutor_por_usuario(id_usuario: int) -> dict | None:
         conexion.close()
 
 
-def crear_agora(nombre_agora: str, id_tutor: int, id_materia: int, horario: str, cupo_maximo: int = 30) -> bool:
+def crear_agora(nombre_agora: str, id_tutor: int, id_materia: int, horario: str, cupo_maximo: int = 30,
+                *, tema: str | None = None, nivel: str | None = None) -> bool:
     """Crea un nuevo círculo de tutoría (Ágora)."""
     conexion = conectar_bd()
     if not conexion:
@@ -82,10 +83,10 @@ def crear_agora(nombre_agora: str, id_tutor: int, id_materia: int, horario: str,
     try:
         cursor = conexion.cursor()
         consulta = """
-            INSERT INTO agoras (nombre_agora, id_tutor, id_materia, horario, cupo_maximo)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO agoras (nombre_agora, id_tutor, id_materia, horario, cupo_maximo, tema, nivel)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
         """
-        cursor.execute(consulta, (nombre_agora, id_tutor, id_materia, horario, cupo_maximo))
+        cursor.execute(consulta, (nombre_agora, id_tutor, id_materia, horario, cupo_maximo, tema, nivel))
         conexion.commit()
         return True
     except Error as e:
@@ -97,7 +98,7 @@ def crear_agora(nombre_agora: str, id_tutor: int, id_materia: int, horario: str,
         conexion.close()
 
 
-def obtener_agoras() -> list[dict]:
+def obtener_agoras(id_tutor: int | None = None) -> list[dict]:
     """Retorna todas las Ágoras activas con el nombre del tutor, materia y total de inscritos."""
     conexion = conectar_bd()
     if not conexion:
@@ -109,7 +110,7 @@ def obtener_agoras() -> list[dict]:
         consulta = """
             SELECT
                 a.id_agora,
-                a.nombre_agora,
+                a.nombre_agora, a.tema, a.nivel,
                 t.nombre AS tutor,
                 m.codigo AS codigo_materia,
                 m.nombre AS materia,
@@ -121,10 +122,16 @@ def obtener_agoras() -> list[dict]:
             INNER JOIN materias m ON a.id_materia = m.id_materia
             LEFT JOIN inscripciones_agora ia ON a.id_agora = ia.id_agora
             WHERE a.activa = 1
-            GROUP BY a.id_agora, a.nombre_agora, t.nombre, m.codigo, m.nombre, a.horario, a.cupo_maximo
+        """
+        parametros = ()
+        if id_tutor is not None:
+            consulta += " AND a.id_tutor = %s"
+            parametros = (id_tutor,)
+        consulta += """
+            GROUP BY a.tema, a.nivel, a.id_agora, a.nombre_agora, t.nombre, m.codigo, m.nombre, a.horario, a.cupo_maximo
             ORDER BY a.id_agora ASC
         """
-        cursor.execute(consulta)
+        cursor.execute(consulta, parametros)
         return cursor.fetchall()
     except Error as e:
         print(f"[DB ERROR] Error al obtener Ágoras: {e}")

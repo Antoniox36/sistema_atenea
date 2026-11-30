@@ -2,6 +2,11 @@ import sys
 from pathlib import Path
 from typing import Mapping
 
+from ui.mensajes import Mensajes
+from ui.recursos import Recursos
+from ui.calendario import Calendario
+from ui.inicio import Inicio
+
 from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
@@ -86,10 +91,18 @@ class VentanaAgoraPupilo(QMainWindow):
         layout.addSpacing(24)
         layout.addWidget(nav_heading)
 
-        self.btn_nav_mis_desafios = self._boton_navegacion("Mis desafíos", 0)
-        self.btn_nav_mis_edictos = self._boton_navegacion("Edictos del Ágora", 1)
-        self.btn_nav_companeros = self._boton_navegacion("Compañeros", 2)
+        self.btn_nav_calendario = self._boton_navegacion("Calendario", 4)
+        self.btn_nav_recursos = self._boton_navegacion("Recursos", 5)
+        self.btn_nav_mensajes = self._boton_navegacion("Mensajes", 6)
+        self.btn_nav_inicio = self._boton_navegacion("Inicio", 0)
+        self.btn_nav_mis_desafios = self._boton_navegacion("Mis desafíos", 1)
+        self.btn_nav_mis_edictos = self._boton_navegacion("Edictos del Ágora", 2)
+        self.btn_nav_companeros = self._boton_navegacion("Compañeros", 3)
         for button in (
+            self.btn_nav_inicio,
+            self.btn_nav_calendario,
+            self.btn_nav_recursos,
+            self.btn_nav_mensajes,
             self.btn_nav_mis_desafios,
             self.btn_nav_mis_edictos,
             self.btn_nav_companeros,
@@ -140,7 +153,7 @@ class VentanaAgoraPupilo(QMainWindow):
         title_layout = QVBoxLayout(title_container)
         title_layout.setContentsMargins(0, 0, 0, 0)
         title_layout.setSpacing(1)
-        self.page_title = QLabel("Mis desafíos")
+        self.page_title = QLabel("Inicio")
         self.page_title.setObjectName("pageTitle")
         subtitle = QLabel("Tu espacio de aprendizaje")
         subtitle.setObjectName("pageSubtitle")
@@ -178,9 +191,20 @@ class VentanaAgoraPupilo(QMainWindow):
 
         self.stacked_paginas = QStackedWidget()
         self.stacked_paginas.setObjectName("stackedPages")
+        self.inicio = Inicio(tutor=False)
+        self.stacked_paginas.addWidget(self.inicio)
         self.stacked_paginas.addWidget(self._crear_pagina_desafios())
         self.stacked_paginas.addWidget(self._crear_pagina_edictos())
         self.stacked_paginas.addWidget(self._crear_pagina_companeros())
+        self.calendario = Calendario(tutor=False)
+        self.pagina_calendario = self._envolver_pagina(self.calendario)
+        self.stacked_paginas.addWidget(self.pagina_calendario)
+        self.recursos = Recursos(tutor=False)
+        self.pagina_recursos = self._envolver_pagina(self.recursos)
+        self.stacked_paginas.addWidget(self.pagina_recursos)
+        self.mensajes = Mensajes()
+        self.pagina_mensajes = self._envolver_pagina(self.mensajes)
+        self.stacked_paginas.addWidget(self.pagina_mensajes)
         layout.addWidget(self.stacked_paginas, 1)
         self._actualizar_navegacion(0)
 
@@ -352,15 +376,19 @@ class VentanaAgoraPupilo(QMainWindow):
         if not 0 <= index < self.stacked_paginas.count():
             return
         self.stacked_paginas.setCurrentIndex(index)
-        titles = ["Mis desafíos", "Edictos del Ágora", "Compañeros de Ágora"]
+        titles = ["Inicio", "Mis desafíos", "Edictos del Ágora", "Compañeros de Ágora", "Calendario", "Recursos", "Mensajes"]
         self.page_title.setText(titles[index])
         self._actualizar_navegacion(index)
 
     def _actualizar_navegacion(self, index: int) -> None:
         buttons = (
+            self.btn_nav_inicio,
             self.btn_nav_mis_desafios,
             self.btn_nav_mis_edictos,
             self.btn_nav_companeros,
+            self.btn_nav_calendario,
+            self.btn_nav_recursos,
+            self.btn_nav_mensajes,
         )
         for page_index, button in enumerate(buttons):
             button.setChecked(page_index == index)
