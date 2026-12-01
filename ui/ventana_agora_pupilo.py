@@ -1,3 +1,4 @@
+from ui.marco_atenea import MarcoAtenea, MenuLateral, aclarar_paginas, preparar_ventana
 import sys
 from pathlib import Path
 from typing import Mapping
@@ -6,6 +7,8 @@ from ui.mensajes import Mensajes
 from ui.recursos import Recursos
 from ui.calendario import Calendario
 from ui.tema_partenon import TEMA
+from ui.guia_atenea import GuiaAtenea, icono
+from PySide6.QtCore import QSize
 from ui.inicio import Inicio
 
 from PySide6.QtCore import Qt
@@ -31,6 +34,7 @@ from PySide6.QtWidgets import (
 class VentanaAgoraPupilo(QMainWindow):
     def __init__(self, usuario: Mapping[str, object] | None = None) -> None:
         super().__init__()
+        preparar_ventana(self)
         self.setWindowTitle("Atenea | Ágora del Pupilo")
         self.setMinimumSize(900, 600)
         self.resize(1280, 820)
@@ -58,6 +62,8 @@ class VentanaAgoraPupilo(QMainWindow):
         self._crear_barra_lateral(app_layout)
         self._crear_contenido(app_layout, usuario)
         self.setStyleSheet(TEMA)
+        self.menu_animado = MenuLateral(self.sidebar, self.btn_toggle)
+        aclarar_paginas(self)
         self.centrar_en_pantalla()
 
     def _crear_barra_lateral(self, app_layout: QHBoxLayout) -> None:
@@ -96,7 +102,9 @@ class VentanaAgoraPupilo(QMainWindow):
         self.btn_nav_mis_desafios = self._boton_navegacion("Mis desafíos", 1)
         self.btn_nav_mis_edictos = self._boton_navegacion("Edictos del Ágora", 2)
         self.btn_nav_companeros = self._boton_navegacion("Compañeros", 3)
-        for button in (
+        self.btn_nav_atenea = self._boton_navegacion("Atenea", 7)
+        opciones = (
+            self.btn_nav_atenea,
             self.btn_nav_inicio,
             self.btn_nav_calendario,
             self.btn_nav_recursos,
@@ -104,7 +112,8 @@ class VentanaAgoraPupilo(QMainWindow):
             self.btn_nav_mis_desafios,
             self.btn_nav_mis_edictos,
             self.btn_nav_companeros,
-        ):
+        )
+        for button in sorted(opciones,key=lambda b:b.text().casefold()):
             layout.addWidget(button)
         layout.addStretch()
         footer = QLabel("Módulo Pupilo")
@@ -144,7 +153,7 @@ class VentanaAgoraPupilo(QMainWindow):
         self.btn_toggle = QPushButton("≡  Menú")
         self.btn_toggle.setObjectName("toggleButton")
         self.btn_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_toggle.clicked.connect(self.toggle_sidebar)
+
         title_container = QWidget()
         title_layout = QVBoxLayout(title_container)
         title_layout.setContentsMargins(0, 0, 0, 0)
@@ -167,10 +176,11 @@ class VentanaAgoraPupilo(QMainWindow):
         self.btn_cerrar_sesion.setObjectName("logoutButton")
         self.btn_cerrar_sesion.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_cerrar_sesion.clicked.connect(self._volver_al_login)
-        topbar_layout.addWidget(self.btn_toggle)
+
         topbar_layout.addWidget(title_container, 1)
         topbar_layout.addWidget(self.lbl_usuario_activo)
         topbar_layout.addWidget(self.btn_cerrar_sesion)
+        self.marco = MarcoAtenea(self, self.topbar, topbar_layout)
         layout.addWidget(self.topbar)
 
         self.stacked_paginas = QStackedWidget()
@@ -189,7 +199,17 @@ class VentanaAgoraPupilo(QMainWindow):
         self.mensajes = Mensajes()
         self.pagina_mensajes = self._envolver_pagina(self.mensajes)
         self.stacked_paginas.addWidget(self.pagina_mensajes)
+        self.guia = GuiaAtenea()
+        self.pagina_guia = self._envolver_pagina(self.guia)
+        self.stacked_paginas.addWidget(self.pagina_guia)
         layout.addWidget(self.stacked_paginas, 1)
+        self.btn_atenea = QPushButton("Atenea")
+        self.btn_atenea.setIcon(icono())
+        self.btn_atenea.setIconSize(QSize(32,32))
+        self.btn_atenea.setObjectName("primaryButton")
+        self.btn_atenea.setToolTip("Abrir pendientes y novedades")
+        self.btn_atenea.clicked.connect(self.btn_nav_atenea.click)
+        layout.addWidget(self.btn_atenea,0,Qt.AlignmentFlag.AlignRight)
         self._actualizar_navegacion(0)
 
     @staticmethod
@@ -360,7 +380,7 @@ class VentanaAgoraPupilo(QMainWindow):
         if not 0 <= index < self.stacked_paginas.count():
             return
         self.stacked_paginas.setCurrentIndex(index)
-        titles = ["Inicio", "Mis desafíos", "Edictos del Ágora", "Compañeros de Ágora", "Calendario", "Recursos", "Mensajes"]
+        titles = ["Inicio", "Mis desafíos", "Edictos del Ágora", "Compañeros de Ágora", "Calendario", "Recursos", "Mensajes", "Atenea"]
         self.page_title.setText(titles[index])
         self._actualizar_navegacion(index)
 
@@ -374,11 +394,8 @@ class VentanaAgoraPupilo(QMainWindow):
             self.btn_nav_recursos,
             self.btn_nav_mensajes,
         )
-        for page_index, button in enumerate(buttons):
+        for page_index, button in enumerate((*buttons,self.btn_nav_atenea)):
             button.setChecked(page_index == index)
-
-    def toggle_sidebar(self) -> None:
-        self.sidebar.setVisible(not self.sidebar.isVisible())
 
     def _volver_al_login(self) -> None:
         from controllers.controlador_login import ControladorLogin

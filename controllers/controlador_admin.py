@@ -1,3 +1,4 @@
+from controllers.controlador_oraculo import ControladorOraculo
 from database import cuentas, portal_admin
 from security.sesion_activa import cerrar_sesion
 
@@ -5,6 +6,7 @@ from security.sesion_activa import cerrar_sesion
 class ControladorAdmin:
     def __init__(self, vista):
         self.v = vista
+        self.reporte = ControladorOraculo(vista.oraculo, vista.paginas, vista.oraculo)
         vista.rol.currentIndexChanged.connect(self.cargar)
         vista.perfil.currentIndexChanged.connect(self.seleccionar)
         vista.guardar.clicked.connect(self.guardar)

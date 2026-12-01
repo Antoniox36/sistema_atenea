@@ -1,3 +1,4 @@
+from ui.marco_atenea import MarcoAtenea, preparar_ventana
 import sys
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (  # pyright: ignore[reportMissingImports]
 class VentanaLogin(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
+        preparar_ventana(self)
         self.setWindowTitle("Atenea | Ingreso")
         self.setFixedSize(760, 440)
         logo_path = Path(__file__).parent / "assets" / "atenea.png"
@@ -105,6 +107,10 @@ class VentanaLogin(QMainWindow):
         self.boton_ingresar.setMinimumHeight(40)
         self.boton_ingresar.setCursor(Qt.CursorShape.PointingHandCursor)
 
+        controles = QHBoxLayout()
+        controles.addStretch()
+        form_layout.addLayout(controles)
+        self.marco = MarcoAtenea(self, brand_panel, controles, ampliable=False)
         form_layout.addStretch()
         form_layout.addWidget(eyebrow)
         form_layout.addWidget(title)

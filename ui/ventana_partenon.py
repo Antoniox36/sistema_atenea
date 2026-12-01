@@ -1,3 +1,4 @@
+from ui.marco_atenea import MarcoAtenea, MenuLateral, aclarar_paginas, preparar_ventana
 import sys
 from pathlib import Path
 from typing import Mapping
@@ -6,6 +7,7 @@ from ui.mensajes import Mensajes
 from ui.recursos import Recursos
 from ui.calendario import Calendario, POPUP
 from ui.tema_partenon import TEMA
+from ui.oraculo import Oraculo
 from ui.inicio import Inicio
 
 from PySide6.QtCore import Qt, Signal
@@ -50,6 +52,7 @@ class _SpinBoxCiclo(QSpinBox):
 class VentanaPartenon(QMainWindow):
     def __init__(self, usuario: Mapping[str, object] | None = None) -> None:
         super().__init__()
+        preparar_ventana(self)
         self.setWindowTitle("Atenea | El Partenón")
         self.setMinimumSize(900, 600)
         self.resize(1380, 900)
@@ -77,6 +80,8 @@ class VentanaPartenon(QMainWindow):
         self._crear_barra_lateral(app_layout)
         self._crear_contenido(app_layout, usuario)
         self.setStyleSheet(TEMA)
+        self.menu_animado = MenuLateral(self.sidebar, self.btn_toggle)
+        aclarar_paginas(self)
         self.centrar_en_pantalla()
 
     def _crear_barra_lateral(self, app_layout: QHBoxLayout) -> None:
@@ -111,22 +116,25 @@ class VentanaPartenon(QMainWindow):
 
         self.btn_nav_calendario = self._crear_boton_navegacion("Calendario", 5)
         self.btn_nav_recursos = self._crear_boton_navegacion("Recursos", 6)
+        self.btn_nav_oraculo = self._crear_boton_navegacion("Oráculo", 8)
         self.btn_nav_mensajes = self._crear_boton_navegacion("Mensajes", 7)
         self.btn_nav_inicio = self._crear_boton_navegacion("Inicio", 0)
         self.btn_nav_pupilos = self._crear_boton_navegacion("Pupilos y grupos", 1)
         self.btn_nav_desafios = self._crear_boton_navegacion("Desafíos y Buzones", 2)
         self.btn_nav_asistencia = self._crear_boton_navegacion("Asistencia", 3)
         self.btn_nav_edictos = self._crear_boton_navegacion("Edictos", 4)
-        for button in (
+        opciones = (
             self.btn_nav_inicio,
             self.btn_nav_calendario,
             self.btn_nav_recursos,
             self.btn_nav_mensajes,
+            self.btn_nav_oraculo,
             self.btn_nav_pupilos,
             self.btn_nav_desafios,
             self.btn_nav_asistencia,
             self.btn_nav_edictos,
-        ):
+        )
+        for button in sorted(opciones,key=lambda b:b.text().casefold()):
             sidebar_layout.addWidget(button)
         sidebar_layout.addStretch()
 
@@ -166,7 +174,7 @@ class VentanaPartenon(QMainWindow):
         self.btn_toggle = QPushButton("≡  Menú")
         self.btn_toggle.setObjectName("toggleButton")
         self.btn_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_toggle.clicked.connect(self.toggle_sidebar)
+
         title_container = QWidget()
         title_layout = QVBoxLayout(title_container)
         title_layout.setContentsMargins(0, 0, 0, 0)
@@ -189,10 +197,11 @@ class VentanaPartenon(QMainWindow):
         self.btn_cerrar_sesion.setObjectName("logoutButton")
         self.btn_cerrar_sesion.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_cerrar_sesion.clicked.connect(self._volver_al_login)
-        topbar_layout.addWidget(self.btn_toggle)
+
         topbar_layout.addWidget(title_container, 1)
         topbar_layout.addWidget(self.lbl_usuario_activo)
         topbar_layout.addWidget(self.btn_cerrar_sesion)
+        self.marco = MarcoAtenea(self, self.topbar, topbar_layout)
         content_layout.addWidget(self.topbar)
 
         self.stacked_paginas = QStackedWidget()
@@ -215,6 +224,9 @@ class VentanaPartenon(QMainWindow):
         self.mensajes = Mensajes()
         self.pagina_mensajes = self._envolver_pagina(self.mensajes)
         self.stacked_paginas.addWidget(self.pagina_mensajes)
+        self.oraculo = Oraculo()
+        self.pagina_oraculo = self._envolver_pagina(self.oraculo)
+        self.stacked_paginas.addWidget(self.pagina_oraculo)
         content_layout.addWidget(self.stacked_paginas, 1)
         self._actualizar_navegacion(0)
 
@@ -525,7 +537,7 @@ class VentanaPartenon(QMainWindow):
         if not 0 <= index < self.stacked_paginas.count():
             return
         self.stacked_paginas.setCurrentIndex(index)
-        titles = ["Inicio", "Pupilos y grupos", "Desafíos y Buzones", "Asistencia", "Edictos", "Calendario", "Recursos", "Mensajes"]
+        titles = ["Inicio", "Pupilos y grupos", "Desafíos y Buzones", "Asistencia", "Edictos", "Calendario", "Recursos", "Mensajes", "Oráculo"]
         self.page_title.setText(titles[index])
         self._actualizar_navegacion(index)
 
@@ -539,12 +551,10 @@ class VentanaPartenon(QMainWindow):
             self.btn_nav_calendario,
             self.btn_nav_recursos,
             self.btn_nav_mensajes,
+            self.btn_nav_oraculo,
         )
         for page_index, button in enumerate(navigation):
             button.setChecked(page_index == index)
-
-    def toggle_sidebar(self) -> None:
-        self.sidebar.setVisible(not self.sidebar.isVisible())
 
     def _volver_al_login(self) -> None:
         from controllers.controlador_login import ControladorLogin

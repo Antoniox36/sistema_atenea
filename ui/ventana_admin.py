@@ -1,9 +1,11 @@
+from ui.marco_atenea import MarcoAtenea, MenuLateral, aclarar_paginas, preparar_ventana
 from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit,
                                QPushButton, QScrollArea, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
+from ui.oraculo import Oraculo
 from ui.inicio import Inicio
 from ui.tema_partenon import TEMA
 
@@ -28,6 +30,7 @@ def tarjeta():
 class VentanaAdmin(QWidget):
     def __init__(self):
         super().__init__()
+        preparar_ventana(self)
         self.setWindowTitle("Atenea · Administración")
         self.resize(1060, 720)
         self.setMinimumSize(760, 540)
@@ -60,12 +63,13 @@ class VentanaAdmin(QWidget):
         menu.addWidget(etiqueta("Administración", "rol"))
         self.paginas = QStackedWidget()
         self.botones = []
-        for i, nombre in enumerate(("Inicio", "Cuentas", "Vista por perfil")):
+        for i, nombre in enumerate(("Inicio", "Cuentas", "Vista por perfil", "Oráculo")):
             boton = QPushButton(nombre)
             boton.setObjectName("nav")
             boton.setCheckable(True)
             boton.clicked.connect(lambda _, indice=i: self.ir(indice))
             self.botones.append(boton)
+        for boton in sorted(self.botones,key=lambda b:b.text().casefold()):
             menu.addWidget(boton)
         menu.addStretch()
         self.salir = QPushButton("Cerrar sesión")
@@ -75,11 +79,11 @@ class VentanaAdmin(QWidget):
         barra = QHBoxLayout()
         menu_boton = QPushButton("≡  Menú")
         menu_boton.setObjectName("toggleButton")
-        menu_boton.clicked.connect(lambda: lateral.setVisible(lateral.isHidden()))
+
         self.titulo_pagina = etiqueta("Inicio", "pageTitle")
         cabecera = QFrame()
         cabecera.setObjectName("topbar")
-        barra.addWidget(menu_boton)
+
         barra.addWidget(self.titulo_pagina, 1)
         barra.addWidget(self.salir)
         cabecera.setLayout(barra)
@@ -104,6 +108,11 @@ class VentanaAdmin(QWidget):
         self.paginas.addWidget(inicio)
         self._crear_cuentas()
         self._crear_consulta()
+        self.oraculo = Oraculo()
+        self.paginas.addWidget(self.oraculo)
+        self.marco = MarcoAtenea(self, cabecera, barra)
+        self.menu_animado = MenuLateral(lateral, menu_boton)
+        aclarar_paginas(self)
         self.ir(0)
 
     def ir(self, indice):

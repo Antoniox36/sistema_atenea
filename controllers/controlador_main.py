@@ -1,3 +1,4 @@
+from controllers.controlador_oraculo import ControladorOraculo
 from controllers.controlador_inicio import ControladorInicio
 from datetime import datetime
 from PySide6.QtCore import Qt
@@ -24,6 +25,7 @@ from database import (
 class ControladorMain:
     def __init__(self, ventana: VentanaPartenon):
         self.ventana = ventana
+        self.reporte = ControladorOraculo(ventana.oraculo, ventana.stacked_paginas, ventana.pagina_oraculo)
         self.id_tutor = obtener_id_perfil()
         self.ids_agoras_tutor: set[int] = set()
 
