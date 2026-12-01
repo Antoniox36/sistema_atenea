@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt  # pyright: ignore[reportMissingImports]
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (  # pyright: ignore[reportMissingImports]
     QApplication,
     QFrame,
@@ -24,10 +24,6 @@ class VentanaLogin(QMainWindow):
         logo_path = Path(__file__).parent / "assets" / "atenea.png"
         if logo_path.is_file():
             self.setWindowIcon(QIcon(str(logo_path)))
-        
-        # Elimina la barra de título y los marcos nativos de Windows
-        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         
         self.centrar_en_pantalla()
 
@@ -57,13 +53,16 @@ class VentanaLogin(QMainWindow):
         emblem = QLabel("A")
         emblem.setObjectName("emblem")
         emblem.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        emblem.setFixedSize(52, 52)
+        emblem.setFixedSize(60, 60)
+        if logo_path.is_file():
+            emblem.setPixmap(QPixmap(str(logo_path)).scaled(56, 56, Qt.AspectRatioMode.KeepAspectRatio,
+                                                          Qt.TransformationMode.SmoothTransformation))
 
         brand_name = QLabel("ATENEA")
         brand_name.setObjectName("brandName")
-        subtitle = QLabel("SISTEMA ACADÉMICO")
+        subtitle = QLabel("REFUERZO ACADÉMICO")
         subtitle.setObjectName("brandSubtitle")
-        welcome = QLabel("El conocimiento\nconstruye el futuro.")
+        welcome = QLabel("Grupos de refuerzo\ny tutorías")
         welcome.setObjectName("brandMessage")
 
         brand_layout.addWidget(emblem, alignment=Qt.AlignmentFlag.AlignLeft)
@@ -81,23 +80,11 @@ class VentanaLogin(QMainWindow):
         form_layout.setContentsMargins(40, 25, 40, 40)
         form_layout.setSpacing(8)
 
-        # Barra superior con botón de cierre personalizado (ya que no hay barra de Windows)
-        top_bar_layout = QHBoxLayout()
-        top_bar_layout.setContentsMargins(0, 0, 0, 0)
-        top_bar_layout.addStretch()
-        
-        self.btn_cerrar = QPushButton("×")
-        self.btn_cerrar.setObjectName("closeButton")
-        self.btn_cerrar.setFixedSize(28, 28)
-        self.btn_cerrar.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_cerrar.clicked.connect(self.close)
-        top_bar_layout.addWidget(self.btn_cerrar)
-
         eyebrow = QLabel("ACCESO")
         eyebrow.setObjectName("eyebrow")
         title = QLabel("Bienvenido")
         title.setObjectName("formTitle")
-        description = QLabel("Credenciales para continuar.")
+        description = QLabel("Ingresa con la cuenta que te asignó Atenea.")
         description.setObjectName("formDescription")
         description.setWordWrap(True)
 
@@ -118,7 +105,7 @@ class VentanaLogin(QMainWindow):
         self.boton_ingresar.setMinimumHeight(40)
         self.boton_ingresar.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        form_layout.addLayout(top_bar_layout)
+        form_layout.addStretch()
         form_layout.addWidget(eyebrow)
         form_layout.addWidget(title)
         form_layout.addWidget(description)
@@ -149,7 +136,7 @@ class VentanaLogin(QMainWindow):
                 border: 1px solid #DCDDD8;
             }
             QFrame#brandPanel {
-                background-color: #14243A;
+                background-color: #172c43;
                 border-top-left-radius: 14px;
                 border-bottom-left-radius: 14px;
             }
@@ -235,7 +222,7 @@ class VentanaLogin(QMainWindow):
                 color: #A0A5A9;
             }
             QPushButton#primaryButton {
-                background-color: #D7B45A;
+                background-color: #e8c672;
                 border: none;
                 border-radius: 6px;
                 color: #17263A;

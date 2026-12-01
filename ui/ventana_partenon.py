@@ -5,9 +5,10 @@ from typing import Mapping
 from ui.mensajes import Mensajes
 from ui.recursos import Recursos
 from ui.calendario import Calendario, POPUP
+from ui.tema_partenon import TEMA
 from ui.inicio import Inicio
 
-from PySide6.QtCore import QEvent, QPoint, Qt, Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -50,11 +51,8 @@ class VentanaPartenon(QMainWindow):
     def __init__(self, usuario: Mapping[str, object] | None = None) -> None:
         super().__init__()
         self.setWindowTitle("Atenea | El Partenón")
-        self.setMinimumSize(1080, 720)
+        self.setMinimumSize(900, 600)
         self.resize(1380, 900)
-        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self._drag_position = QPoint()
         self._ventana_login = None
         self._controlador_login = None
 
@@ -78,13 +76,13 @@ class VentanaPartenon(QMainWindow):
 
         self._crear_barra_lateral(app_layout)
         self._crear_contenido(app_layout, usuario)
-        self._aplicar_estilos()
+        self.setStyleSheet(TEMA)
         self.centrar_en_pantalla()
 
     def _crear_barra_lateral(self, app_layout: QHBoxLayout) -> None:
         self.sidebar = QFrame()
         self.sidebar.setObjectName("sidebar")
-        self.sidebar.setFixedWidth(238)
+        self.sidebar.setFixedWidth(202)
         sidebar_layout = QVBoxLayout(self.sidebar)
         sidebar_layout.setContentsMargins(20, 24, 20, 22)
         sidebar_layout.setSpacing(10)
@@ -136,7 +134,6 @@ class VentanaPartenon(QMainWindow):
         footer.setObjectName("sidebarFooter")
         sidebar_layout.addWidget(footer)
         app_layout.addWidget(self.sidebar)
-        self.sidebar.hide()
 
     def _crear_boton_navegacion(self, texto: str, pagina: int) -> QPushButton:
         button = QPushButton(texto)
@@ -162,7 +159,6 @@ class VentanaPartenon(QMainWindow):
 
         self.topbar = QFrame()
         self.topbar.setObjectName("topbar")
-        self.topbar.installEventFilter(self)
         topbar_layout = QHBoxLayout(self.topbar)
         topbar_layout.setContentsMargins(14, 10, 14, 10)
         topbar_layout.setSpacing(10)
@@ -177,7 +173,7 @@ class VentanaPartenon(QMainWindow):
         title_layout.setSpacing(1)
         self.page_title = QLabel("Inicio")
         self.page_title.setObjectName("pageTitle")
-        subtitle = QLabel("Administración académica")
+        subtitle = QLabel("Espacio del tutor")
         subtitle.setObjectName("pageSubtitle")
         title_layout.addWidget(self.page_title)
         title_layout.addWidget(subtitle)
@@ -193,28 +189,10 @@ class VentanaPartenon(QMainWindow):
         self.btn_cerrar_sesion.setObjectName("logoutButton")
         self.btn_cerrar_sesion.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_cerrar_sesion.clicked.connect(self._volver_al_login)
-        self.btn_minimizar = QPushButton("─")
-        self.btn_minimizar.setObjectName("windowButton")
-        self.btn_minimizar.clicked.connect(self.showMinimized)
-        self.btn_cerrar = QPushButton("×")
-        self.btn_cerrar.setObjectName("closeButton")
-        self.btn_cerrar.clicked.connect(self.close)
-        self.btn_max = QPushButton("□")
-        self.btn_max.setObjectName("windowButton")
-        self.btn_max.clicked.connect(self.toggle_maximize)
-        for button in (self.btn_minimizar, self.btn_max, self.btn_cerrar):
-            button.setFixedSize(30, 30)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-
-        # Compatibilidad con los nombres de controles previos.
-        self.btn_min = self.btn_minimizar
         topbar_layout.addWidget(self.btn_toggle)
         topbar_layout.addWidget(title_container, 1)
         topbar_layout.addWidget(self.lbl_usuario_activo)
         topbar_layout.addWidget(self.btn_cerrar_sesion)
-        topbar_layout.addWidget(self.btn_minimizar)
-        topbar_layout.addWidget(self.btn_max)
-        topbar_layout.addWidget(self.btn_cerrar)
         content_layout.addWidget(self.topbar)
 
         self.stacked_paginas = QStackedWidget()
@@ -568,12 +546,6 @@ class VentanaPartenon(QMainWindow):
     def toggle_sidebar(self) -> None:
         self.sidebar.setVisible(not self.sidebar.isVisible())
 
-    def toggle_maximize(self) -> None:
-        if self.isMaximized():
-            self.showNormal()
-        else:
-            self.showMaximized()
-
     def _volver_al_login(self) -> None:
         from controllers.controlador_login import ControladorLogin
         from security.sesion_activa import cerrar_sesion
@@ -585,105 +557,12 @@ class VentanaPartenon(QMainWindow):
         self._ventana_login.show()
         self.close()
 
-    def eventFilter(self, watched, event) -> bool:
-        if watched is self.topbar:
-            if (
-                event.type() == QEvent.Type.MouseButtonPress
-                and event.button() == Qt.MouseButton.LeftButton
-            ):
-                self._drag_position = (
-                    event.globalPosition().toPoint() - self.frameGeometry().topLeft()
-                )
-                return True
-            if (
-                event.type() == QEvent.Type.MouseMove
-                and event.buttons() & Qt.MouseButton.LeftButton
-            ):
-                self.move(event.globalPosition().toPoint() - self._drag_position)
-                return True
-        return super().eventFilter(watched, event)
-
     def centrar_en_pantalla(self) -> None:
+        area = self.screen().availableGeometry()
+        self.resize(min(self.width(), area.width() - 24), min(self.height(), area.height() - 64))
         geometry = self.frameGeometry()
         geometry.moveCenter(self.screen().availableGeometry().center())
         self.move(geometry.topLeft())
-
-    def _aplicar_estilos(self) -> None:
-        self.setStyleSheet(
-            """
-            QWidget#mainWindow { background: transparent; }
-            QFrame#appContainer {
-                background: #F5F7FA; border: 1px solid #DCE2E9; border-radius: 12px;
-            }
-            QWidget#contentArea { background: #F5F7FA; }
-            QFrame#sidebar {
-                background: #14243A; border-top-left-radius: 12px;
-                border-bottom-left-radius: 12px;
-            }
-            QLabel#sidebarLogo {
-                background: #1D334D; border-radius: 28px; color: white;
-                font: bold 24px Georgia;
-            }
-            QLabel#sidebarBrand { color: white; font-size: 17px; font-weight: 700; letter-spacing: 2px; }
-            QLabel#sidebarCaption { color: #A2B4C8; font-size: 9px; font-weight: 600; letter-spacing: 1px; }
-            QLabel#navHeading { color: #8395A7; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
-            QLabel#sidebarFooter { color: #8395A7; font-size: 10px; }
-            QFrame#topbar { background: #14243A; border-radius: 8px; }
-            QLabel#pageTitle { color: white; font-size: 16px; font-weight: 700; }
-            QLabel#pageSubtitle { color: #AEC1D5; font-size: 10px; }
-            QLabel#activeUser { color: #F5F7FA; font-size: 10px; font-weight: 600; }
-            QLabel#sectionHeading { color: #18283E; font-size: 20px; font-weight: 700; }
-            QLabel#sectionDescription, QLabel#cardHint { color: #778393; font-size: 11px; }
-            QLabel#cardTitle { color: #1D2D42; font-size: 14px; font-weight: 700; }
-            QLabel#fieldLabel { color: #354255; font-size: 10px; font-weight: 600; }
-            QFrame#surfaceCard { background: white; border: 1px solid #E1E6EC; border-radius: 8px; }
-            QLineEdit,
-    QListView, QComboBox, QSpinBox, QTextEdit {
-                background: #FBFCFD; border: 1px solid #D8DEE6; border-radius: 5px;
-                color: #202B3A; font-size: 11px; min-height: 20px; padding: 6px 8px;
-                selection-background-color: #52657A;
-            }
-            QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QTextEdit:focus { border-color: #76899E; }
-            QCheckBox { color: #354255; font-size: 11px; spacing: 7px; }
-            QPushButton#toggleButton, QPushButton#primaryButton {
-                background: #D7B45A; color: #17263A; border: none; border-radius: 5px;
-                font-size: 11px; font-weight: 700; padding: 7px 12px;
-            }
-            QPushButton#toggleButton { background: #1D334D; color: white; }
-            QPushButton#primaryButton:hover { background: #E1C574; }
-            QPushButton#secondaryButton {
-                background: #EEF2F6; color: #263447; border: 1px solid #D8DEE6;
-                border-radius: 5px; font-size: 11px; font-weight: 600; padding: 7px 12px;
-            }
-            QPushButton#navButton {
-                background: transparent; color: #D8E0E9; border: none; border-radius: 5px;
-                text-align: left; padding: 10px 9px; font-size: 11px;
-            }
-            QPushButton#navButton:checked, QPushButton#navButton:hover { background: #1D334D; color: white; }
-            QPushButton#logoutButton {
-                background: #1D334D; color: white; border: 1px solid #40536A;
-                border-radius: 5px; padding: 6px 9px; font-size: 10px;
-            }
-            QPushButton#windowButton, QPushButton#closeButton {
-                background: transparent; border: none; color: #AEC1D5;
-                border-radius: 4px; font-size: 15px; font-weight: 700;
-            }
-            QPushButton#closeButton { font-size: 19px; }
-            QPushButton#windowButton:hover, QPushButton#closeButton:hover { background: #1D334D; color: white; }
-            QTableWidget#dataTable {
-                background: white; alternate-background-color: #F5F7FA;
-                border: 1px solid #E1E6EC; border-radius: 5px; color: #263447;
-                font-size: 10px; selection-background-color: #E5EBF1; selection-color: #17263A;
-            }
-            QHeaderView::section {
-                background: #EEF2F6; border: none; border-bottom: 1px solid #DCE2E9;
-                color: #455365; font-size: 10px; font-weight: 700; padding: 8px 5px;
-            }
-            QScrollArea { background: transparent; }
-            QScrollArea QWidget { background: transparent; }
-            """
-        )
-
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)

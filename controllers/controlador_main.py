@@ -3,7 +3,7 @@ from datetime import datetime
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMessageBox, QTableWidgetItem
 
-from security.sesion_activa import obtener_id_perfil, obtener_sesion
+from security.sesion_activa import obtener_id_perfil
 from ui.ventana_partenon import VentanaPartenon
 from controllers.validaciones import (
     validar_agora,
@@ -24,9 +24,7 @@ from database import (
 class ControladorMain:
     def __init__(self, ventana: VentanaPartenon):
         self.ventana = ventana
-        sesion = obtener_sesion()
         self.id_tutor = obtener_id_perfil()
-        self.nombre_tutor = str(sesion.get("nombre") or "").strip()
         self.ids_agoras_tutor: set[int] = set()
 
         self._conectar_eventos()
@@ -430,13 +428,12 @@ class ControladorMain:
     # PÁGINA 3: EDICTOS
     # ------------------------------------------------------------------
     def cargar_edictos(self):
-        edictos = crud_asistencia_comunicados.obtener_edictos_por_agora()
-        if self.nombre_tutor:
-            filtrados = [
-                ed for ed in edictos
-                if str(ed.get("tutor", "")).strip().lower() == self.nombre_tutor.lower()
-            ]
-            edictos = filtrados if filtrados else edictos
+        try:
+            edictos = crud_asistencia_comunicados.obtener_edictos_tutor(self.id_tutor)
+        except ValueError as error:
+            self.ventana.tabla_edictos.setRowCount(0)
+            QMessageBox.warning(self.ventana, "Anuncios del grupo", str(error))
+            return
 
         filas_tabla = []
         for ed in edictos:

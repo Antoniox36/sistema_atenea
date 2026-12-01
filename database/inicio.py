@@ -6,6 +6,20 @@ def consultar_inicio(rol, perfil):
     if perfil is None or rol not in ("tutor", "pupilo"):
         raise ValueError("Esta cuenta necesita un perfil de tutor o pupilo vinculado.")
 
+    conexion = conectar_bd()
+    if conexion is None:
+        raise ValueError("No se pudo conectar con MySQL. Vuelve a pulsar Actualizar.")
+    try:
+        with conexion.cursor(dictionary=True) as cursor:
+            cursor.execute("SET time_zone = '-06:00'")
+            return leer_inicio(cursor, rol, perfil)
+    except Error as error:
+        raise ValueError("No se pudo cargar el inicio. Revisa la conexión y la migración 001.") from error
+    finally:
+        conexion.close()
+
+
+def leer_inicio(cursor, rol, perfil):
     grupos = " FROM agoras a "
     condiciones = " WHERE a.activa = 1 AND a.id_tutor = %s "
     if rol == "pupilo":
@@ -39,19 +53,9 @@ def consultar_inicio(rol, perfil):
         + condiciones + " ORDER BY e.fecha_publicacion DESC, e.id_edicto DESC LIMIT 5"
     )
 
-    conexion = conectar_bd()
-    if conexion is None:
-        raise ValueError("No se pudo conectar con MySQL. Vuelve a pulsar Actualizar.")
-    try:
-        with conexion.cursor(dictionary=True) as cursor:
-            cursor.execute("SET time_zone = '-06:00'")
-            resultados = {}
-            for clave, consulta in (("grupos", consulta_grupos), ("entregas", consulta_entregas),
-                                    ("avisos", consulta_avisos)):
-                cursor.execute(consulta, (perfil,))
-                resultados[clave] = cursor.fetchall()
-            return resultados
-    except Error as error:
-        raise ValueError("No se pudo cargar el inicio. Revisa la conexión y la migración 001.") from error
-    finally:
-        conexion.close()
+    resultados = {}
+    for clave, consulta in (("grupos", consulta_grupos), ("entregas", consulta_entregas),
+                            ("avisos", consulta_avisos)):
+        cursor.execute(consulta, (perfil,))
+        resultados[clave] = cursor.fetchall()
+    return resultados
