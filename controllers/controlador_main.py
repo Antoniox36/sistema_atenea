@@ -1,16 +1,18 @@
+from controllers.controlador_oraculo import ControladorOraculo
+from controllers.controlador_inicio import ControladorInicio
 from datetime import datetime
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMessageBox, QTableWidgetItem
 
-from security.sesion_activa import obtener_id_perfil, obtener_sesion
+from security.sesion_activa import obtener_id_perfil
 from ui.ventana_partenon import VentanaPartenon
 from controllers.validaciones import (
-    validar_pupilo,
     validar_agora,
     validar_desafio,
-    validar_asistencia,
     validar_edicto,
 )
+from database import asistencia_grupo
+from database.inscripciones import inscribir_grupo
 from database.conexion import conectar_bd
 from database import (
     crud_pupilos,
@@ -23,26 +25,21 @@ from database import (
 class ControladorMain:
     def __init__(self, ventana: VentanaPartenon):
         self.ventana = ventana
-        sesion = obtener_sesion()
+        self.reporte = ControladorOraculo(ventana.oraculo, ventana.stacked_paginas, ventana.pagina_oraculo)
         self.id_tutor = obtener_id_perfil()
-        self.nombre_tutor = str(sesion.get("nombre") or "").strip()
         self.ids_agoras_tutor: set[int] = set()
 
         self._conectar_eventos()
         self._cargar_datos_iniciales()
+        self.controlador_inicio = ControladorInicio(ventana)
 
     # ------------------------------------------------------------------
     # CONEXIONES (btn_cerrar_sesion ya está conectado en VentanaPartenon)
     # ------------------------------------------------------------------
     def _conectar_eventos(self):
         # Página 0: Pupilos y Ágoras
-        self.ventana.btn_registrar_pupilo.clicked.connect(self.registrar_pupilo)
-        if hasattr(self.ventana.spin_ciclo, "returnPressed"):
-            self.ventana.spin_ciclo.returnPressed.connect(self.registrar_pupilo)
-        else:
-            self.ventana.spin_ciclo.lineEdit().returnPressed.connect(self.registrar_pupilo)
-
         self.ventana.btn_crear_agora.clicked.connect(self.crear_agora)
+        self.ventana.combo_agora_inscripcion.currentIndexChanged.connect(self.cargar_candidatos)
         self.ventana.btn_inscribir_pupilo.clicked.connect(self.inscribir_pupilo)
 
         # Página 1: Desafíos y Buzones
@@ -55,6 +52,8 @@ class ControladorMain:
         self.ventana.combo_agora_asistencia.currentIndexChanged.connect(
             self._al_cambiar_agora_asistencia
         )
+        self.ventana.combo_sesion_asistencia.currentIndexChanged.connect(self._cargar_lista_sesion)
+        self.ventana.btn_actualizar_asistencia.clicked.connect(self._al_cambiar_agora_asistencia)
         self.ventana.btn_registrar_asistencia.clicked.connect(self.registrar_asistencia)
 
         # Página 3: Edictos
@@ -86,7 +85,8 @@ class ControladorMain:
     def cargar_pupilos(self):
         registros = crud_pupilos.obtener_pupilos()
         filas_tabla = []
-        self.ventana.combo_pupilo_inscripcion.clear()
+        self.pupilos = registros
+        self.cargar_candidatos()
 
         for p in registros:
             id_p = p.get("id_pupilo")
@@ -97,39 +97,8 @@ class ControladorMain:
             correo = p.get("correo") or ""
 
             filas_tabla.append([id_p, carnet, nombre, carrera, ciclo, correo])
-            self.ventana.combo_pupilo_inscripcion.addItem(f"{carnet} - {nombre}", id_p)
 
         self._poblar_tabla(self.ventana.tabla_pupilos, filas_tabla)
-
-    def registrar_pupilo(self):
-        carnet = self.ventana.input_carnet.text().strip()
-        nombre = self.ventana.input_nombre_pupilo.text().strip()
-        carrera = self.ventana.input_carrera.text().strip()
-        ciclo = self.ventana.spin_ciclo.value()
-        correo = self.ventana.input_correo_pupilo.text().strip()
-
-        es_valido, mensaje = validar_pupilo(carnet, nombre, carrera, ciclo, correo)
-        if not es_valido:
-            QMessageBox.warning(self.ventana, "Validación de Pupilo", mensaje)
-            return
-
-        exito = crud_pupilos.registrar_pupilo(carnet, nombre, carrera, ciclo, correo)
-        if not exito:
-            QMessageBox.critical(
-                self.ventana,
-                "Error al registrar",
-                "No se pudo registrar el pupilo. Verifica que el carnet no esté duplicado.",
-            )
-            return
-
-        self.ventana.input_carnet.clear()
-        self.ventana.input_nombre_pupilo.clear()
-        self.ventana.input_carrera.clear()
-        self.ventana.spin_ciclo.setValue(1)
-        self.ventana.input_correo_pupilo.clear()
-
-        self.cargar_pupilos()
-        QMessageBox.information(self.ventana, "Pupilo registrado", "El pupilo fue registrado correctamente.")
 
     def cargar_materias(self):
         self.ventana.combo_materia.clear()
@@ -187,6 +156,12 @@ class ControladorMain:
         horario = self.ventana.input_horario.text().strip()
         cupo = self.ventana.spin_cupo.value()
 
+        tema = self.ventana.input_tema.text().strip()
+        nivel = self.ventana.input_nivel.text().strip()
+        if not tema or not nivel:
+            QMessageBox.warning(self.ventana, "Grupo de refuerzo", "Indica el tema y el nivel esperado.")
+            return
+
         es_valido, mensaje = validar_agora(nombre_agora, materia_texto, horario, cupo)
         if not es_valido:
             QMessageBox.warning(self.ventana, "Validación de Ágora", mensaje)
@@ -197,29 +172,23 @@ class ControladorMain:
             QMessageBox.critical(self.ventana, "Error", "No se pudo asociar la materia seleccionada.")
             return
 
-        exito = crud_agoras.crear_agora(nombre_agora, self.id_tutor, id_materia, horario, cupo)
+        exito = crud_agoras.crear_agora(nombre_agora, self.id_tutor, id_materia, horario, cupo, tema=tema, nivel=nivel)
         if not exito:
             QMessageBox.critical(self.ventana, "Error al crear Ágora", "No se pudo registrar el Ágora en MySQL.")
             return
 
+        self.ventana.input_tema.clear()
+        self.ventana.input_nivel.clear()
         self.ventana.input_nombre_agora.clear()
         self.ventana.input_horario.clear()
         self.ventana.spin_cupo.setValue(30)
 
         self.cargar_materias()
         self.cargar_selectores_agora()
-        QMessageBox.information(self.ventana, "Ágora creada", "El Ágora se ha creado exitosamente.")
+        QMessageBox.information(self.ventana, "Grupo creado", "El grupo de refuerzo está listo.")
 
     def cargar_selectores_agora(self):
-        todas_agoras = crud_agoras.obtener_agoras()
-        if self.nombre_tutor:
-            agoras_tutor = [
-                a for a in todas_agoras
-                if str(a.get("tutor", "")).strip().lower() == self.nombre_tutor.lower()
-            ]
-            agoras = agoras_tutor if agoras_tutor else todas_agoras
-        else:
-            agoras = todas_agoras
+        agoras = crud_agoras.obtener_agoras(self.id_tutor) if self.id_tutor is not None else []
 
         self.ids_agoras_tutor = {int(a["id_agora"]) for a in agoras if a.get("id_agora") is not None}
 
@@ -238,47 +207,42 @@ class ControladorMain:
                 nombre_a = a.get("nombre_agora", "")
                 materia_a = a.get("materia", "")
                 etiqueta = f"{nombre_a} ({materia_a})" if materia_a else str(nombre_a)
-                combo.addItem(etiqueta, id_a)
+                detalles = [a[k] for k in ("tema", "nivel") if a.get(k)]
+                combo.addItem(" · ".join([etiqueta, *detalles]), id_a)
             combo.blockSignals(False)
 
         self._al_cambiar_agora_asistencia()
 
+        self.cargar_candidatos()
+
+    def cargar_candidatos(self):
+        grupo = self.ventana.combo_agora_inscripcion.currentData()
+        if grupo is None:
+            self.ventana.selector_pupilos.cargar([], set())
+            return
+        inscritos = crud_agoras.obtener_pupilos_de_agora(grupo)
+        self.ventana.selector_pupilos.cargar(self.pupilos, {p["id_pupilo"] for p in inscritos})
+
     def inscribir_pupilo(self):
-        id_agora = self.ventana.combo_agora_inscripcion.currentData()
-        id_pupilo = self.ventana.combo_pupilo_inscripcion.currentData()
-
-        if id_agora is None or id_pupilo is None:
-            QMessageBox.warning(
-                self.ventana,
-                "Selección incompleta",
-                "Debes seleccionar un Ágora y un pupilo válidos.",
-            )
+        grupo = self.ventana.combo_agora_inscripcion.currentData()
+        if grupo is None:
+            QMessageBox.warning(self.ventana, "Inscripción", "Selecciona un grupo.")
             return
-
-        exito = crud_agoras.inscribir_pupilo_en_agora(int(id_agora), int(id_pupilo))
+        seleccion = self.ventana.selector_pupilos.seleccionados()
+        exito, mensaje = inscribir_grupo(grupo, self.id_tutor, seleccion)
         if not exito:
-            QMessageBox.warning(
-                self.ventana,
-                "No se pudo inscribir",
-                "El pupilo ya se encuentra inscrito en esta Ágora o ocurrió un error de base de datos.",
-            )
+            QMessageBox.warning(self.ventana, "Inscripción", mensaje)
             return
-
+        self.cargar_candidatos()
         self._al_cambiar_agora_asistencia()
-        QMessageBox.information(
-            self.ventana,
-            "Inscripción exitosa",
-            "El pupilo ha sido inscrito en el Ágora.",
-        )
+        QMessageBox.information(self.ventana, "Inscripción", mensaje)
 
     # ------------------------------------------------------------------
     # PÁGINA 1: DESAFÍOS Y BUZONES
     # ------------------------------------------------------------------
     def cargar_desafios(self):
         desafios = crud_tareas.obtener_desafios_por_agora()
-        if self.ids_agoras_tutor:
-            filtrados = [d for d in desafios if d.get("id_agora") in self.ids_agoras_tutor]
-            desafios = filtrados if filtrados else desafios
+        desafios = [d for d in desafios if d.get("id_agora") in self.ids_agoras_tutor]
 
         filas_tabla = []
         for d in desafios:
@@ -380,20 +344,47 @@ class ControladorMain:
     # ------------------------------------------------------------------
     def _al_cambiar_agora_asistencia(self):
         id_agora = self.ventana.combo_agora_asistencia.currentData()
-        self.ventana.combo_pupilo_asistencia.clear()
+        combo = self.ventana.combo_sesion_asistencia
+        anterior = combo.currentData()
+        combo.blockSignals(True)
+        combo.clear()
+        error = ""
+        try:
+            if id_agora is not None:
+                filas = asistencia_grupo.sesiones_hoy(id_agora, self.id_tutor)
+                for fila in filas:
+                    combo.addItem(f"{fila['inicio']:%H:%M}–{fila['fin']:%H:%M} · {fila['tema']}", fila["id_sesion"])
+                if not filas:
+                    combo.addItem("Registro diario · sin sesión programada", None)
+                indice = combo.findData(anterior)
+                if indice >= 0:
+                    combo.setCurrentIndex(indice)
+        except ValueError as exc:
+            error = str(exc)
+        finally:
+            combo.blockSignals(False)
+        self._cargar_lista_sesion()
+        if error:
+            self.ventana.fecha_asistencia.setText(error)
 
-        if id_agora is None:
-            self.ventana.tabla_asistencias.setRowCount(0)
-            return
-
-        inscritos = crud_agoras.obtener_pupilos_de_agora(int(id_agora))
-        for p in inscritos:
-            id_p = p.get("id_pupilo")
-            carnet = p.get("carnet", "")
-            nombre = p.get("nombre", "")
-            self.ventana.combo_pupilo_asistencia.addItem(f"{carnet} - {nombre}", id_p)
-
-        self.cargar_asistencias(int(id_agora))
+    def _cargar_lista_sesion(self):
+        id_agora = self.ventana.combo_agora_asistencia.currentData()
+        combo = self.ventana.combo_sesion_asistencia
+        self.fecha_lista = None
+        self.filas_asistencia = []
+        estado = "Selecciona un grupo."
+        if id_agora is not None and combo.count():
+            try:
+                self.fecha_lista, self.filas_asistencia = asistencia_grupo.cargar(id_agora, self.id_tutor, combo.currentData())
+                estado = f"Fecha en El Salvador: {self.fecha_lista} · Inscritos: {len(self.filas_asistencia)}"
+            except ValueError as error:
+                estado = str(error)
+        self.ventana.fecha_asistencia.setText(estado)
+        self.ventana.lista_asistencia.cargar(self.filas_asistencia)
+        self.ventana.btn_registrar_asistencia.setEnabled(bool(self.filas_asistencia))
+        self.ventana.tabla_asistencias.setRowCount(0)
+        if self.fecha_lista:
+            self.cargar_asistencias(id_agora)
 
     def cargar_asistencias(self, id_agora: int):
         asistencias = crud_asistencia_comunicados.obtener_asistencias_agora(id_agora)
@@ -402,6 +393,7 @@ class ControladorMain:
         for a in asistencias:
             filas_tabla.append([
                 a.get("fecha_sesion", ""),
+                (f"{a['inicio_sesion']:%H:%M} · {a['tema_sesion']}" if a.get("inicio_sesion") else "Registro diario"),
                 a.get("carnet", ""),
                 a.get("pupilo", ""),
                 a.get("carrera", ""),
@@ -413,46 +405,37 @@ class ControladorMain:
 
     def registrar_asistencia(self):
         id_agora = self.ventana.combo_agora_asistencia.currentData()
-        id_pupilo = self.ventana.combo_pupilo_asistencia.currentData()
-        fecha_sesion = self.ventana.input_fecha_sesion.text().strip()
-        estado = self.ventana.combo_estado_asistencia.currentText().strip()
-        observacion = self.ventana.input_observacion_asistencia.text().strip()
-
-        if id_agora is None or id_pupilo is None:
-            QMessageBox.warning(
-                self.ventana,
-                "Datos faltantes",
-                "Selecciona un Ágora y un pupilo inscrito.",
-            )
+        cambios = self.ventana.lista_asistencia.valores()
+        if not cambios:
             return
-
-        es_valido, mensaje = validar_asistencia(fecha_sesion, estado)
-        if not es_valido:
-            QMessageBox.warning(self.ventana, "Validación de Asistencia", mensaje)
-            return
-
-        exito = crud_asistencia_comunicados.registrar_asistencia(
-            int(id_agora), int(id_pupilo), fecha_sesion, estado, observacion
+        estados = [estado for estado, _ in cambios.values()]
+        resumen = " · ".join(f"{e}: {estados.count(e)}" for e in ("Presente", "Tardanza", "Ausente"))
+        confirmar = QMessageBox.question(
+            self.ventana, "Confirmar asistencia",
+            f"{self.fecha_lista} · {self.ventana.combo_sesion_asistencia.currentText()} — {resumen}\n¿Guardar esta lista?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
         )
-        if not exito:
-            QMessageBox.critical(self.ventana, "Error", "No se pudo guardar la asistencia en MySQL.")
+        if confirmar != QMessageBox.StandardButton.Yes:
             return
-
-        self.ventana.input_observacion_asistencia.clear()
-        self.cargar_asistencias(int(id_agora))
-        QMessageBox.information(self.ventana, "Asistencia", "Asistencia registrada correctamente.")
+        try:
+            asistencia_grupo.guardar(id_agora, self.id_tutor, self.fecha_lista, self.filas_asistencia, cambios,
+                                      self.ventana.combo_sesion_asistencia.currentData())
+        except ValueError as error:
+            QMessageBox.warning(self.ventana, "Asistencia", str(error))
+            return
+        self._al_cambiar_agora_asistencia()
+        QMessageBox.information(self.ventana, "Asistencia", "Lista guardada.")
 
     # ------------------------------------------------------------------
     # PÁGINA 3: EDICTOS
     # ------------------------------------------------------------------
     def cargar_edictos(self):
-        edictos = crud_asistencia_comunicados.obtener_edictos_por_agora()
-        if self.nombre_tutor:
-            filtrados = [
-                ed for ed in edictos
-                if str(ed.get("tutor", "")).strip().lower() == self.nombre_tutor.lower()
-            ]
-            edictos = filtrados if filtrados else edictos
+        try:
+            edictos = crud_asistencia_comunicados.obtener_edictos_tutor(self.id_tutor)
+        except ValueError as error:
+            self.ventana.tabla_edictos.setRowCount(0)
+            QMessageBox.warning(self.ventana, "Anuncios del grupo", str(error))
+            return
 
         filas_tabla = []
         for ed in edictos:

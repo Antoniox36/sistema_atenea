@@ -1,5 +1,7 @@
 from PySide6.QtWidgets import QMessageBox
 
+from ui.ventana_admin import VentanaAdmin
+from controllers.controlador_admin import ControladorAdmin
 from security.auth_manager import verificar_credenciales
 from ui.ventana_login import VentanaLogin
 from ui.ventana_partenon import VentanaPartenon
@@ -45,7 +47,14 @@ class ControladorLogin:
 
         rol = datos.get("rol")
 
-        if rol == "tutor":
+        if rol == "admin":
+            self.ventana_siguiente = VentanaAdmin()
+            self.controlador_siguiente = ControladorAdmin(self.ventana_siguiente)
+            self.ventana_siguiente.controlador = self.controlador_siguiente
+            self.ventana_siguiente.show()
+            self.ventana.close()
+
+        elif rol == "tutor":
             self.ventana_siguiente = VentanaPartenon(datos)
             self.controlador_siguiente = ControladorMain(self.ventana_siguiente)
             # Mantener referencia en la vista para evitar recolección de basura

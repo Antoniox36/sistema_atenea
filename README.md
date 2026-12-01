@@ -2,192 +2,165 @@
 
 <div align="center">
 
-**Sistema Académico y de Gestión de Tutorías**  
+<img src="ui/assets/atenea.png" width="140" alt="Logo del Sistema Atenea">
+
+**Sistema Académico y de Gestión de Refuerzos**  
 *«El conocimiento construye el futuro»*
 
-[![Estado](https://img.shields.io/badge/Estado-Laboratorio%202-blue?style=for-the-badge&logo=git&logoColor=white)](https://github.com/)
+[![Estado](https://img.shields.io/badge/Estado-Segundo%20Avance-D7B45A?style=for-the-badge&logo=git&logoColor=14243A)](https://github.com/Antoniox36/sistema_atenea)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)](https://www.python.org/)
-[![PySide6](https://img.shields.io/badge/PySide6-GUI-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://doc.qt.io/qtforpython/)
-[![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![PySide6](https://img.shields.io/badge/PySide6-6.12.0-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://doc.qt.io/qtforpython/)
+[![MySQL](https://img.shields.io/badge/MySQL-Cliente--Servidor-00758F?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
 
 </div>
 
 ---
 
-## 📌 Descripción
+## 📌 Descripción del proyecto
 
-**Sistema Atenea** es una aplicación de escritorio modular para gestionar círculos de tutoría académica (**Ágoras**) y registrar, administrar y consultar a los **pupilos** (estudiantes) y mentores en un entorno colaborativo.
+**Sistema Atenea** es una aplicación de escritorio modular desarrollada en **PySide6** y respaldada por una base de datos centralizada en **MySQL**, diseñada para organizar y dar seguimiento a **refuerzos académicos universitarios**.
 
-Este **Laboratorio 2 (Segundo Avance)** evoluciona el prototipo inicial hacia una persistencia centralizada en **MySQL**, conexión segura mediante variables de entorno, control de acceso diferenciado por roles (**tutor** y **pupilo**), gestión de desafíos con buzones de entrega, control de asistencias, publicación de edictos y generación de gráficos y reportes estadísticos con Pandas y Matplotlib.
-
----
-
-## ✨ Funcionalidades del Laboratorio 2
-
-| Funcionalidad | Estado |
-| :--- | :---: |
-| Inicio de sesión con contraseñas protegidas (SHA-256 + `hmac.compare_digest`) y control de sesión | ✅ |
-| Enrutamiento según rol (`tutor` hacia **El Partenón** y `pupilo` hacia **El Ágora del Pupilo**) | ✅ |
-| Registro de pupilos, creación de Ágoras e inscripción de estudiantes con validación de datos | ✅ |
-| Gestión de desafíos, apertura/cierre de buzones y revisión de entregas | ✅ |
-| Registro de asistencia por sesión y publicación/consulta de edictos | ✅ |
-| Consulta de compañeros de Ágora para el pupilo | ✅ |
-| Base de datos compartida en MySQL configurada mediante `.env` | ✅ |
-| Estadísticas con Pandas y Matplotlib (gráficos y exportación CSV) | ✅ |
+Cada grupo de refuerzo tiene asignado un **tutor** y una **materia**, incorporando criterios de **tema y nivel** que permiten reunir en un mismo espacio a pupilos de distintas carreras que necesitan practicar exactamente los mismos contenidos. En este **Segundo Avance**, la plataforma opera con tres roles diferenciados (**Pupilo**, **Tutor** y **Administrador**), resumen operativo en **Inicio**, programación de sesiones en calendario, toma de asistencia por sesión con registro de hora, tareas, almacenamiento de materiales en MySQL (hasta 5 MiB por archivo), mensajería interna y generación de reportes estadísticos.
 
 ---
 
-## 🖼️ Vista previa
+## ✨ Funcionalidades por rol
 
-<div align="center">
+| Rol | Funciones disponibles |
+| :--- | :--- |
+| **Pupilo** | Consultar sus grupos de refuerzo, anuncios, tareas y sesiones programadas; entregar actividades; visualizar o descargar recursos compartidos y enviar mensajes. |
+| **Tutor** | Crear grupos por materia, tema y nivel; inscribir múltiples pupilos; programar sesiones en calendario; confirmar asistencia por sesión; gestionar tareas; publicar avisos y materiales (hasta 5 MiB) y enviar mensajes. |
+| **Administrador** | Crear cuentas de tutor o pupilo junto con su perfil académico, o habilitar acceso a un perfil existente desde su pantalla de administración de cuentas. |
 
-| Inicio de sesión | El Partenón (panel principal) | Estadísticas |
-| :---: | :---: | :---: |
-| <img src="docs/img/login.png" width="260" alt="Pantalla de inicio de sesión"> | <img src="docs/img/partenon.png" width="260" alt="Panel de administración El Partenón"> | <img src="docs/img/grafico.png" width="260" alt="Gráfico estadístico del sistema"> |
+### Aspectos destacados de operación
 
-</div>
+* **Panel de Inicio:** Resume los grupos activos, horarios, entregas y anuncios, destacando de forma prioritaria la próxima sesión programada.
+* **Control de asistencia:** Distingue las sesiones programadas del día registrando la hora de confirmación; cuando un grupo no tiene sesión programada, admite un registro diario de respaldo.
+* **Repositorio de recursos:** Los materiales compartidos se almacenan directamente en MySQL con un límite de **5 MiB** por archivo y cuentan con visor y descarga integrada.
 
 ---
 
-## 🧱 Arquitectura
+## 📦 Librerías y versiones
 
-El sistema separa responsabilidades en capas independientes. La interfaz nunca toca la base de datos: todo pasa por los controladores y las validaciones.
+El proyecto requiere **Python 3.10 o superior**. A continuación se detallan las librerías principales y sus respectivas versiones fijadas en `requirements.txt`:
+
+| Librería | Versión | Función dentro del proyecto |
+| :--- | :---: | :--- |
+| `PySide6` | `6.12.0` | Construcción de la interfaz gráfica de escritorio, ventanas por rol, tablas y visor de archivos. |
+| `mysql-connector-python` | `26.10.0` | Conexión cliente-servidor, transacciones y consultas hacia MySQL. |
+| `python-dotenv` | `1.2.4` | Carga segura de parámetros de conexión desde el archivo local `.env`. |
+| `pandas` | `3.0.6` | Procesamiento y agrupación de datos académicos para analítica. |
+| `matplotlib` | `3.11.2` | Generación de gráficos estadísticos en formato PNG. |
+| `numpy` | `2.5.4` | Soporte numérico para cálculo de métricas y series de datos. |
+| `pydantic` | `2.14.2` | Validación de estructuras y tipos de datos. |
+
+*(El listado completo de dependencias y subdependencias se encuentra en el archivo `requirements.txt` en la raíz del repositorio).*
+
+---
+
+## ⚙️ Pasos para la instalación y ejecución
+
+### 1. Clonar el repositorio y crear el entorno virtual (Windows PowerShell)
+
+```powershell
+# Clonar el proyecto
+git clone https://github.com/Antoniox36/sistema_atenea.git
+cd sistema_atenea
+
+# Crear entorno virtual e instalar dependencias
+py -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 2. Configurar las variables de entorno
+
+Crea el archivo local `.env` a partir de la plantilla `.env.example` (únicamente si aún no existe en tu equipo):
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Completa en tu archivo `.env` local (excluido de Git) los datos de conexión al servidor MySQL autorizado (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`). La cuenta utilizada para conectar con MySQL es independiente de las cuentas internas con las que los usuarios inician sesión en Atenea.
+
+### 3. Configurar la base de datos y aplicar migraciones
+
+* **Instalación nueva de laboratorio:** Ejecuta `database/atenea_mysql.sql` en un servidor aislado y luego aplica las migraciones de `database/migraciones/`.
+* **Base de datos existente:** Aplica únicamente las migraciones pendientes en orden secuencial:
+
+| Orden | Archivo en `database/migraciones/` | Descripción del cambio |
+| :---: | :--- | :--- |
+| `001` | `001_grupos_refuerzo.sql` | Incorporación de tema y nivel en grupos de refuerzo. |
+| `002` | `002_hora_asistencia.sql` | Registro de hora exacta al tomar asistencia. |
+| `003` | `003_calendario.sql` | Programación de sesiones en calendario. |
+| `004` | `004_recursos.sql` | Almacenamiento de materiales compartidos por grupo (límite 5 MiB). |
+| `005` | `005_mensajes.sql` | Mensajería directa entre usuarios. |
+| `006` | `006_asistencia_sesiones.sql` | Asistencia independiente por sesión del día y respaldo diario. |
+| `007` | `007_cuentas.sql` | Rol administrativo y gestión de cuentas nuevas. |
+
+### 4. Crear la cuenta administradora inicial y ejecutar el sistema
+
+En una instalación nueva, después de aplicar la migración `007`, ejecuta el asistente para generar la sentencia del primer administrador y luego inicia la aplicación desde la raíz del proyecto:
+
+```powershell
+.\venv\Scripts\python.exe alta_admin.py
+.\venv\Scripts\python.exe main.py
+```
+
+### 5. Generar reportes estadísticos (opcional)
+
+Con la conexión a MySQL configurada, los gráficos y reportes consolidados se generan desde la terminal:
+
+```powershell
+.\venv\Scripts\python.exe -m analytics.graficos_progreso
+.\venv\Scripts\python.exe -m analytics.exportar_oraculo
+```
+
+---
+
+## 🧱 Arquitectura y organización del código
 
 ```mermaid
 flowchart LR
     M["main.py"] --> UI["ui/<br>PySide6"]
-    M --> C["controllers/<br>eventos y validación"]
+    M --> C["controllers/<br>Eventos y Validación"]
     UI <--> C
-    C --> S["security/<br>SHA-256 + HMAC"]
+    C --> S["security/<br>Autenticación y Sesión"]
     C --> D["database/<br>MySQL"]
+    S --> D
     A["analytics/<br>Pandas + Matplotlib"] --> D
 ```
 
 ```text
 sistema_atenea/
-├── main.py                                # Punto de entrada, validación de conexión y orquestador
-├── requirements.txt                       # Dependencias del proyecto
-├── README.md                              # Esta página
-├── .env.example                           # Plantilla de variables de entorno
+├── main.py                      # Punto de entrada y arranque de la aplicación
+├── alta_admin.py                # Herramienta para generar la primera cuenta administradora
+├── requirements.txt             # Librerías y versiones fijadas del proyecto
+├── .env.example                 # Plantilla pública de variables de entorno
+├── README.md                    # Documentación general del repositorio
 │
-├── database/                              # CAPA DE DATOS
-│   ├── atenea_mysql.sql                   # Script de base de datos, tablas y datos iniciales
-│   ├── conexion.py                        # Conexión centralizada a MySQL mediante .env
-│   ├── crud_pupilos.py                    # Inserción, consulta de pupilos y compañeros
-│   ├── crud_agoras.py                     # Materias, tutores, Ágoras e inscripciones
-│   ├── crud_tareas.py                     # Desafíos, buzones y entregas
-│   └── crud_asistencia_comunicados.py     # Asistencias por sesión y edictos
-│
-├── security/                              # CAPA DE SEGURIDAD
-│   ├── auth_manager.py                    # Hashing SHA-256, verificación de credenciales y rol
-│   └── sesion_activa.py                   # Administración de la sesión activa en memoria
-│
-├── ui/                                    # CAPA DE INTERFAZ
-│   ├── ventana_login.py                   # Pantalla de acceso
-│   ├── ventana_partenon.py                # Panel principal del tutor (El Partenón)
-│   └── ventana_agora_pupilo.py            # Vista del pupilo (El Ágora del Pupilo)
-│
-├── controllers/                           # CAPA DE CONTROLADORES
-│   ├── controlador_login.py               # Eventos de autenticación y navegación por rol
-│   ├── controlador_main.py                # Puente entre la vista del tutor y los módulos CRUD
-│   ├── controlador_pupilo.py              # Puente entre la vista del pupilo y los módulos CRUD
-│   └── validaciones.py                    # Validación de formularios, fechas, correos y enlaces
-│
-├── analytics/                             # CAPA ANALÍTICA
-│   ├── graficos_progreso.py               # Gráficos estadísticos con Pandas y Matplotlib
-│   └── exportar_oraculo.py                # Resumen de métricas, lote de gráficos y exportación CSV
-│
-└── docs/                                  # DOCUMENTACIÓN
-    ├── img/                               # Capturas y gráficos generados
-    └── reporte_atenea.csv                 # Reporte consolidado generado por analítica
+├── ui/                          # CAPA DE INTERFAZ (PySide6)
+│   └── assets/                  # Logo institucional (atenea.png) e íconos SVG
+├── controllers/                 # CAPA DE CONTROLADORES (eventos, navegación y validaciones)
+├── database/                    # CAPA DE DATOS (conexión MySQL, consultas y migraciones/)
+├── security/                    # CAPA DE SEGURIDAD (verificación de credenciales y sesión activa)
+├── analytics/                   # CAPA ANALÍTICA (consultas agregadas, gráficos y exportación CSV)
+└── docs/                        # DOCUMENTACIÓN (informes y capturas del proyecto)
 ```
 
 ---
 
-## ⚙️ Instalación
+## 👥 Integrantes del equipo
 
-Requiere **Python 3.10 o superior** y acceso al servidor **MySQL** configurado para el entorno de trabajo.
-
-```bash
-# 1. Clonar el repositorio
-git clone https://github.com/Antoniox36/sistema_atenea.git
-cd sistema_atenea
-
-# 2. Crear y activar un entorno virtual
-python -m venv venv
-venv\Scripts\activate          # Windows
-# source venv/bin/activate     # macOS / Linux
-
-# 3. Instalar las dependencias
-pip install -r requirements.txt
-
-# 4. Configurar variables de entorno locales a partir de .env.example
-copy .env.example .env         # Windows
-# cp .env.example .env         # macOS / Linux
-```
-
-Completa tu archivo `.env` local (sin subirlo al repositorio) con los datos de conexión de tu servidor MySQL y ejecuta `database/atenea_mysql.sql` para crear la base de datos y sus tablas.
-
----
-
-## 🚀 Uso
-
-### Aplicación principal
-
-Ejecuta siempre desde la **raíz del proyecto**:
-
-```bash
-python main.py
-```
-
-El sistema verifica la conexión con MySQL antes de abrir la interfaz. Al autenticarse, dirige según el rol asignado en la base de datos:
-- **Tutor:** accede a **El Partenón** para administrar pupilos, Ágoras, inscripciones, desafíos/buzones, asistencias y edictos.
-- **Pupilo:** accede a **El Ágora del Pupilo** para consultar desafíos, enviar entregas en buzones abiertos, revisar edictos y ver compañeros.
-
-### Módulo de estadísticas y reportes
-
-```bash
-# Generar los gráficos estadísticos en segundo plano
-python -m analytics.graficos_progreso
-
-# Obtener el resumen general, exportar el CSV y generar el paquete de gráficos
-python -m analytics.exportar_oraculo
-```
-
----
-
-## 👥 Equipo
-
-Cada integrante se responsabilizó de una capa, lo que permitió trabajar en paralelo en Git sin conflictos de integración.
-
-| Integrante | Capa | Responsabilidad |
-| :--- | :--- | :--- |
-| **Antonio** *(Coordinador)* | `database/`, `docs/`, `main.py` | Esquema relacional en MySQL, conexión mediante `.env`, orquestación principal y documentación. |
-| **Gabriel** | `ui/` | Interfaz en PySide6: ventanas sin marcos nativos, barras de navegación y vistas por rol. |
-| **Pablo** | `controllers/` | Controladores de login, tutor y pupilo, enrutamiento por roles y validaciones de datos. |
-| **Samuel** | `security/` | Hashing SHA-256, comparación segura con `hmac`, control de roles y sesión activa. |
-| **Fredy** | `analytics/` | Procesamiento con Pandas, gráficos con Matplotlib y exportación de reportes. |
-
----
-
-## ⚠️ Alcance y limitaciones del Laboratorio 2
-
-- La conexión a la base de datos depende de la disponibilidad del servidor MySQL y de la configuración correcta del archivo local `.env`.
-- Las contraseñas de prueba utilizan SHA-256 sin sal individual; se recomienda incorporar sal y funciones de derivación de clave (como PBKDF2 o scrypt) en etapas posteriores.
-- La ruta de los recursos y módulos es relativa: el sistema debe ejecutarse siempre desde la raíz del proyecto.
-
----
-
-## 🗺️ Hoja de ruta (Siguientes avances)
-
-- [x] Migrar la persistencia a **MySQL** con usuarios configurados en la base de datos.
-- [x] Incorporar **Ágoras**, **desafíos con buzones**, **asistencias**, **edictos** y **compañeros**.
-- [x] Diferenciar flujos y permisos entre los roles **tutor** y **pupilo**.
-- [ ] Incorporar sal aleatoria y derivación de clave (PBKDF2 o scrypt) en el almacenamiento de contraseñas.
-- [ ] Ampliar los reportes y herramientas de seguimiento académico.
+| Nombre completo | Carnet | Capa / Responsabilidad |
+| :--- | :---: | :--- |
+| **Oscar Antonio Ramos Carbajal** *(Coordinador)* | `SMSS036825` | Base de datos, migraciones, coordinación y documentación. |
+| **Gabriel Alejandro Ramírez Segovia** | `SMSS015825` | Interfaz gráfica en PySide6, vistas por rol y recursos visuales. |
+| **Pedro Pablo Trejo Guevara** | `SMSS023925` | Controladores de eventos, navegación y validaciones. |
+| **Samuel Alexander Aguilar Salamanca** | `SMSS125525` | Autenticación, control de acceso y gestión de sesión activa. |
+| **Fredy Alexander Rivas Loza** | `SMSS033025` | Consultas agregadas, gráficos estadísticos y exportación CSV. |
 
 ---
 
 <div align="center">
-  <small>Desarrollado por el equipo de ingeniería para la entrega del Laboratorio 2 — Noviembre 2026.</small>
+  <small>Desarrollado colaborativamente para la entrega del Segundo Avance — Ingeniería en Sistemas y Redes Informáticas (2026).</small>
 </div>

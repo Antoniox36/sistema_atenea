@@ -49,16 +49,17 @@ def obtener_asistencias_agora(id_agora: int) -> list[dict]:
         consulta = """
             SELECT
                 ast.id_asistencia,
-                ast.fecha_sesion,
+                ast.fecha_sesion, s.tema AS tema_sesion, s.inicio AS inicio_sesion,
                 p.carnet,
                 p.nombre AS pupilo,
                 p.carrera,
                 ast.estado,
                 ast.observacion
             FROM asistencias ast
+            LEFT JOIN sesiones_refuerzo s ON s.id_sesion=ast.id_sesion
             INNER JOIN pupilos p ON ast.id_pupilo = p.id_pupilo
             WHERE ast.id_agora = %s
-            ORDER BY ast.fecha_sesion DESC, p.nombre ASC
+            ORDER BY ast.fecha_sesion DESC, s.inicio DESC, p.nombre ASC
         """
         cursor.execute(consulta, (id_agora,))
         return cursor.fetchall()
@@ -82,9 +83,12 @@ def publicar_edicto(id_agora: int, id_tutor: int, titulo: str, mensaje: str) -> 
         cursor = conexion.cursor()
         consulta = """
             INSERT INTO edictos (id_agora, id_tutor, titulo, mensaje)
-            VALUES (%s, %s, %s, %s)
+            SELECT a.id_agora,a.id_tutor,%s,%s FROM agoras a
+            WHERE a.id_agora=%s AND a.id_tutor=%s AND a.activa=1
         """
-        cursor.execute(consulta, (id_agora, id_tutor, titulo, mensaje))
+        cursor.execute(consulta, (titulo, mensaje, id_agora, id_tutor))
+        if cursor.rowcount != 1:
+            return False
         conexion.commit()
         return True
     except Error as e:
@@ -96,43 +100,27 @@ def publicar_edicto(id_agora: int, id_tutor: int, titulo: str, mensaje: str) -> 
         conexion.close()
 
 
-def obtener_edictos_por_agora(id_agora: int | None = None) -> list[dict]:
-    """Lista los comunicados publicados; si id_agora es None, lista todos."""
+def obtener_edictos_tutor(id_tutor):
+    if id_tutor is None:
+        return []
     conexion = conectar_bd()
     if not conexion:
         return []
-
-    cursor = None
     try:
-        cursor = conexion.cursor(dictionary=True)
-        if id_agora is not None:
-            consulta = """
+        with conexion.cursor(dictionary=True) as cursor:
+            cursor.execute("""
                 SELECT e.id_edicto, a.nombre_agora, t.nombre AS tutor,
                        e.titulo, e.mensaje, e.fecha_publicacion
                 FROM edictos e
-                INNER JOIN agoras a ON e.id_agora = a.id_agora
-                INNER JOIN tutores t ON e.id_tutor = t.id_tutor
-                WHERE e.id_agora = %s
-                ORDER BY e.fecha_publicacion DESC
-            """
-            cursor.execute(consulta, (id_agora,))
-        else:
-            consulta = """
-                SELECT e.id_edicto, a.nombre_agora, t.nombre AS tutor,
-                       e.titulo, e.mensaje, e.fecha_publicacion
-                FROM edictos e
-                INNER JOIN agoras a ON e.id_agora = a.id_agora
-                INNER JOIN tutores t ON e.id_tutor = t.id_tutor
-                ORDER BY e.fecha_publicacion DESC
-            """
-            cursor.execute(consulta)
-        return cursor.fetchall()
-    except Error as e:
-        print(f"[DB ERROR] Error al obtener edictos: {e}")
-        return []
+                JOIN agoras a ON a.id_agora=e.id_agora
+                JOIN tutores t ON t.id_tutor=e.id_tutor
+                WHERE a.id_tutor=%s AND e.id_tutor=a.id_tutor
+                ORDER BY e.fecha_publicacion DESC,e.id_edicto DESC
+            """, (id_tutor,))
+            return cursor.fetchall()
+    except Error as exc:
+        raise ValueError("No se pudieron cargar los anuncios del tutor.") from exc
     finally:
-        if cursor:
-            cursor.close()
         conexion.close()
 
 

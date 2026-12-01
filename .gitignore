@@ -1,11 +1,28 @@
+# Entorno de Python y cachés
 venv/
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+
+# Configuración local
 .vscode/
 .env
+.env.*
+!.env.example
 *.db
 *.sqlite3
-analytics/*.png
 .DS_Store
 Thumbs.db
+
+# Entregas incrementales y copias locales del proyecto
+/Atenea_*.zip
+/sistema_atenea*.zip
+
+# Salidas generadas por analytics (conservar las capturas de docs/img)
+analytics/*.png
+/docs/reporte_atenea.csv
+/docs/img/pupilos_carrera.png
+/docs/img/pupilos_ciclo.png
+/docs/img/asistencias_estado.png
+/docs/img/ocupacion_agoras.png

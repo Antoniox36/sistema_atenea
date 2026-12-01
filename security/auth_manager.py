@@ -9,7 +9,7 @@ Gestiona la verificación de credenciales contra la base de datos MySQL.
 """
 
 import hashlib
-import hmac
+from security.claves import coincide
 
 from database.conexion import conectar_bd
 from database.crud_agoras import obtener_tutor_por_usuario
@@ -66,7 +66,7 @@ def verificar_credenciales(usuario: str, contrasena: str) -> dict | None:
         return None
 
     usuario_limpio = usuario.strip()
-    contrasena_limpia = contrasena.strip()
+
 
     # --- Consulta a la base de datos ---
     conexion = conectar_bd()
@@ -95,8 +95,7 @@ def verificar_credenciales(usuario: str, contrasena: str) -> dict | None:
         return None  # Usuario no existe o está inactivo
 
     # --- Verificación segura de contraseña (anti timing-attack) ---
-    hash_calculado = hashear_contrasena(contrasena_limpia)
-    if not hmac.compare_digest(fila["password_hash"], hash_calculado):
+    if not coincide(contrasena, fila["password_hash"]):
         return None
 
     id_usuario: int = fila["id_usuario"]
@@ -121,6 +120,9 @@ def verificar_credenciales(usuario: str, contrasena: str) -> dict | None:
             id_perfil = perfil.get("id_pupilo")
             nombre = perfil.get("nombre") or username
             detalle = perfil.get("carnet") or ""
+
+    if rol != "admin" and id_perfil is None:
+        return None
 
     # --- Registrar sesión activa en memoria ---
     iniciar_sesion_usuario(id_usuario, username, rol, id_perfil, nombre, detalle)
