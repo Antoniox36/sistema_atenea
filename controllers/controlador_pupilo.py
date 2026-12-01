@@ -1,3 +1,4 @@
+from controllers.controlador_perfil import ControladorPerfil
 from controllers.controlador_guia import ControladorGuia
 from controllers.controlador_inicio import ControladorInicio
 from PySide6.QtCore import Qt
@@ -22,6 +23,7 @@ class ControladorPupilo:
         self._cargar_tablas_iniciales()
         self.controlador_inicio = ControladorInicio(ventana)
         self.asistente = ControladorGuia(ventana)
+        self.perfil = ControladorPerfil(ventana)
 
     def _conectar_eventos(self):
         self.ventana.btn_enviar_entrega.clicked.connect(self.enviar_entrega)

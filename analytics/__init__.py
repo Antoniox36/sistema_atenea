@@ -1,25 +1,20 @@
+"""Análisis de Atenea. Las dependencias de cada informe se cargan al abrirlo."""
+from importlib import import_module
 
-"""Módulo analítico del Sistema Atenea."""
 
-from .graficos_progreso import (
-    grafico_pupilos_por_carrera,
-    grafico_pupilos_por_ciclo,
-    grafico_estado_asistencias,
-    grafico_ocupacion_agoras
-)
+_MODULOS = {
+    "grafico_pupilos_por_carrera": "graficos_progreso",
+    "grafico_pupilos_por_ciclo": "graficos_progreso",
+    "grafico_estado_asistencias": "graficos_progreso",
+    "grafico_ocupacion_agoras": "graficos_progreso",
+    "obtener_resumen_general": "exportar_oraculo",
+    "exportar_reporte_csv": "exportar_oraculo",
+    "generar_paquete_graficos": "exportar_oraculo",
+}
+__all__ = list(_MODULOS)
 
-from .exportar_oraculo import (
-    obtener_resumen_general,
-    exportar_reporte_csv,
-    generar_paquete_graficos
-)
 
-__all__ = [
-    "grafico_pupilos_por_carrera",
-    "grafico_pupilos_por_ciclo",
-    "grafico_estado_asistencias",
-    "grafico_ocupacion_agoras",
-    "obtener_resumen_general",
-    "exportar_reporte_csv",
-    "generar_paquete_graficos"
-]
+def __getattr__(nombre):
+    if nombre not in _MODULOS:
+        raise AttributeError(nombre)
+    return getattr(import_module(f".{_MODULOS[nombre]}", __name__), nombre)

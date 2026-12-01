@@ -9,6 +9,7 @@ from ui.calendario import Calendario
 from ui.tema_partenon import TEMA
 from ui.guia_atenea import GuiaAtenea, icono
 from PySide6.QtCore import QSize
+from ui.perfil import Perfil
 from ui.inicio import Inicio
 
 from PySide6.QtCore import Qt
@@ -62,7 +63,7 @@ class VentanaAgoraPupilo(QMainWindow):
         self._crear_barra_lateral(app_layout)
         self._crear_contenido(app_layout, usuario)
         self.setStyleSheet(TEMA)
-        self.menu_animado = MenuLateral(self.sidebar, self.btn_toggle)
+        self.menu_animado = MenuLateral(self.sidebar, self.btn_toggle, self.topbar)
         aclarar_paginas(self)
         self.centrar_en_pantalla()
 
@@ -103,7 +104,9 @@ class VentanaAgoraPupilo(QMainWindow):
         self.btn_nav_mis_edictos = self._boton_navegacion("Edictos del Ágora", 2)
         self.btn_nav_companeros = self._boton_navegacion("Compañeros", 3)
         self.btn_nav_atenea = self._boton_navegacion("Atenea", 7)
+        self.btn_nav_perfil = self._boton_navegacion("Mi perfil", 8)
         opciones = (
+            self.btn_nav_perfil,
             self.btn_nav_atenea,
             self.btn_nav_inicio,
             self.btn_nav_calendario,
@@ -202,6 +205,9 @@ class VentanaAgoraPupilo(QMainWindow):
         self.guia = GuiaAtenea()
         self.pagina_guia = self._envolver_pagina(self.guia)
         self.stacked_paginas.addWidget(self.pagina_guia)
+        self.perfil = Perfil()
+        self.pagina_perfil = self._envolver_pagina(self.perfil)
+        self.stacked_paginas.addWidget(self.pagina_perfil)
         layout.addWidget(self.stacked_paginas, 1)
         self.btn_atenea = QPushButton("Atenea")
         self.btn_atenea.setIcon(icono())
@@ -380,7 +386,7 @@ class VentanaAgoraPupilo(QMainWindow):
         if not 0 <= index < self.stacked_paginas.count():
             return
         self.stacked_paginas.setCurrentIndex(index)
-        titles = ["Inicio", "Mis desafíos", "Edictos del Ágora", "Compañeros de Ágora", "Calendario", "Recursos", "Mensajes", "Atenea"]
+        titles = ["Inicio", "Mis desafíos", "Edictos del Ágora", "Compañeros de Ágora", "Calendario", "Recursos", "Mensajes", "Atenea", "Mi perfil"]
         self.page_title.setText(titles[index])
         self._actualizar_navegacion(index)
 
@@ -394,7 +400,7 @@ class VentanaAgoraPupilo(QMainWindow):
             self.btn_nav_recursos,
             self.btn_nav_mensajes,
         )
-        for page_index, button in enumerate((*buttons,self.btn_nav_atenea)):
+        for page_index, button in enumerate((*buttons,self.btn_nav_atenea,self.btn_nav_perfil)):
             button.setChecked(page_index == index)
 
     def _volver_al_login(self) -> None:

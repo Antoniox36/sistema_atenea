@@ -111,7 +111,7 @@ class VentanaAdmin(QWidget):
         self.oraculo = Oraculo()
         self.paginas.addWidget(self.oraculo)
         self.marco = MarcoAtenea(self, cabecera, barra)
-        self.menu_animado = MenuLateral(lateral, menu_boton)
+        self.menu_animado = MenuLateral(lateral, menu_boton, cabecera)
         aclarar_paginas(self)
         self.ir(0)
 

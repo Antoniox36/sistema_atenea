@@ -40,7 +40,21 @@ def consultar(grupo=None):
                 LEFT JOIN entregas_desafios e ON e.id_desafio=d.id_desafio AND e.id_pupilo=i.id_pupilo
                 WHERE """ + alcance, argumentos)
             tareas = cur.fetchone()
-            return grupos, estados, tareas
+            series = {}
+            for campo, titulo in (("carrera", "Carreras"), ("ciclo", "Ciclos")):
+                cur.execute(f"""SELECT p.{campo} AS categoria, COUNT(DISTINCT p.id_pupilo) AS cantidad
+                                FROM agoras a JOIN inscripciones_agora i ON i.id_agora=a.id_agora
+                                JOIN pupilos p ON p.id_pupilo=i.id_pupilo WHERE """ + alcance
+                            + f" GROUP BY p.{campo} ORDER BY p.{campo}", argumentos)
+                series[titulo] = [(str(f["categoria"] or "Sin asignar"), int(f["cantidad"]))
+                                  for f in cur.fetchall()]
+            cur.execute("""SELECT a.id_agora,a.nombre_agora,a.cupo_maximo,COUNT(i.id_pupilo) AS inscritos
+                           FROM agoras a LEFT JOIN inscripciones_agora i ON i.id_agora=a.id_agora
+                           WHERE """ + alcance + " GROUP BY a.id_agora,a.nombre_agora,a.cupo_maximo "
+                           "ORDER BY a.nombre_agora,a.id_agora", argumentos)
+            series["Ocupación"] = [(f["nombre_agora"], int(f["inscritos"]), int(f["cupo_maximo"] or 0))
+                                   for f in cur.fetchall()]
+            return grupos, estados, tareas, series
     except Error as exc:
         raise ValueError("No se pudieron leer los reportes. Comprueba la conexión y pulsa Actualizar.") from exc
     finally:

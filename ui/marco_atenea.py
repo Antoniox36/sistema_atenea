@@ -1,5 +1,5 @@
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, Qt, QVariantAnimation
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QPalette, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractButton, QPushButton, QScrollArea,
                                QSizeGrip, QWidget, QVBoxLayout, QFrame)
 
@@ -28,71 +28,83 @@ def aclarar_paginas(ventana):
 
 
 class MenuLateral(QObject):
-    """El tirador permanece dentro de la franja lateral aun cuando está plegada."""
-    def __init__(self, lateral, boton):
-        super().__init__(lateral.parentWidget())
+    """Cajón superpuesto que deja toda la página disponible al plegarse."""
+    def __init__(self, lateral, boton, cabecera):
         padre = lateral.parentWidget()
+        super().__init__(padre)
+        self.padre = padre
+        padre.layout().removeWidget(lateral)
         self.panel = QFrame(padre)
-        self.panel.setStyleSheet("QFrame#railAtenea{background:#172c43;border-radius:8px;}")
-        self.panel.setObjectName("railAtenea")
-        anterior = padre.layout().replaceWidget(lateral,self.panel)
-        del anterior
-        self.ancho = lateral.maximumWidth() + 12
-        self.cerrado = 50
-        self.panel.setFixedWidth(self.cerrado)
-        self.boton = boton
+        self.panel.setObjectName("cajonAtenea")
+        self.panel.setStyleSheet("QFrame#cajonAtenea{background:#172c43;border-radius:8px;}")
+        self.ancho = lateral.width() + 28
+        self.panel.setFixedWidth(self.ancho)
+        self.panel.move(-self.ancho, 0)
         columna = QVBoxLayout(self.panel)
-        columna.setContentsMargins(4,6,4,6)
-        columna.setSpacing(4)
-        boton.setParent(self.panel)
-        boton.setFixedSize(40,36)
-        boton.setText("☰")
-        boton.setStyleSheet("QPushButton{background:#28455a;color:white;border-radius:6px;padding:0;font-size:20px;}")
-        columna.addWidget(boton,0,Qt.AlignmentFlag.AlignLeft)
+        columna.setContentsMargins(8, 8, 8, 8)
+        self.boton = boton
+        self.cabecera = cabecera.layout()
+        self.columna = columna
+        boton.setFixedSize(44, 36)
+        boton.setStyleSheet("QPushButton{background:#28455a;color:white;border-radius:6px;padding:0;font-size:19px;}")
         self.scroll = QScrollArea()
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.scroll.setWidgetResizable(True)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.scroll.setStyleSheet("QScrollArea{background:#172c43;}")
-        lateral.setFixedWidth(self.ancho-24)
-        lateral.layout().setSpacing(5)
-        lateral.layout().setContentsMargins(9,6,6,8)
         self.scroll.setWidget(lateral)
-        columna.addWidget(self.scroll,1)
-        columna.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.scroll.hide()
+        columna.addWidget(self.scroll, 1)
+        self.panel.hide()
         self.abierto = False
         self.animacion = QVariantAnimation(self)
-        self.animacion.setDuration(155)
-        self.animacion.setEasingCurve(QEasingCurve.Type.InOutCubic)
-        self.animacion.valueChanged.connect(lambda valor:self.panel.setFixedWidth(int(valor)))
+        self.animacion.setDuration(180)
+        self.animacion.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.animacion.valueChanged.connect(lambda x: self.panel.move(int(x), 0))
         self.animacion.finished.connect(self.terminar)
-        self.etiquetar()
+        self.colocar_boton(False)
         boton.clicked.connect(self.alternar)
         for opcion in lateral.findChildren(QPushButton):
             opcion.clicked.connect(self.cerrar)
+        padre.installEventFilter(self)
+        self.escape = QShortcut(QKeySequence("Esc"), self.panel)
+        self.escape.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self.escape.activated.connect(self.cerrar)
 
-    def etiquetar(self):
-        nombre = "Cerrar menú" if self.abierto else "Abrir menú"
+    def colocar_boton(self, dentro):
+        destino = self.columna if dentro else self.cabecera
+        destino.insertWidget(0, self.boton, 0, Qt.AlignmentFlag.AlignLeft)
+        nombre = "Cerrar menú" if dentro else "Abrir menú"
+        self.boton.setText("‹" if dentro else "☰")
         self.boton.setAccessibleName(nombre)
         self.boton.setToolTip(nombre)
+        self.boton.show()
 
     def cerrar(self):
         if self.abierto:
             self.alternar()
 
     def alternar(self):
-        self.abierto = not self.abierto
         self.animacion.stop()
-        self.scroll.setVisible(self.abierto)
-        self.etiquetar()
-        self.animacion.setStartValue(self.panel.width())
-        self.animacion.setEndValue(self.ancho if self.abierto else self.cerrado)
+        self.abierto = not self.abierto
+        if self.abierto:
+            self.panel.setFixedHeight(self.padre.height())
+            self.panel.show()
+            self.panel.raise_()
+            self.colocar_boton(True)
+            self.boton.setFocus()
+        self.animacion.setStartValue(self.panel.x())
+        self.animacion.setEndValue(0 if self.abierto else -self.ancho)
         self.animacion.start()
 
     def terminar(self):
         if not self.abierto:
+            self.colocar_boton(False)
+            self.panel.hide()
             self.boton.setFocus()
+
+    def eventFilter(self, objeto, evento):
+        if objeto is self.padre and evento.type() == QEvent.Type.Resize:
+            self.panel.setFixedHeight(self.padre.height())
+        return False
 
 
 class MarcoAtenea(QObject):

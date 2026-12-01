@@ -80,7 +80,7 @@ class VentanaPartenon(QMainWindow):
         self._crear_barra_lateral(app_layout)
         self._crear_contenido(app_layout, usuario)
         self.setStyleSheet(TEMA)
-        self.menu_animado = MenuLateral(self.sidebar, self.btn_toggle)
+        self.menu_animado = MenuLateral(self.sidebar, self.btn_toggle, self.topbar)
         aclarar_paginas(self)
         self.centrar_en_pantalla()
 

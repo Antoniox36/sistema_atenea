@@ -1,6 +1,8 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
                                QListView, QProgressBar, QPushButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import QScrollArea, QTabWidget
+from ui.galeria_oraculo import GaleriaOraculo
 from ui.calendario import POPUP
 
 
@@ -69,6 +71,16 @@ class Oraculo(QWidget):
             ("Presente","#36816f"),("Tardanza","#ae8135"),("Ausente","#a45452")])
         self.entregas = Grafica("Entregas de los inscritos actuales", [
             ("Recibidas","#436889"),("Por entregar","#ae8135")])
-        col.addWidget(self.asistencia)
-        col.addWidget(self.entregas)
-        col.addStretch()
+        pestanas = QTabWidget()
+        resumen = QWidget()
+        contenido = QVBoxLayout(resumen)
+        contenido.addWidget(self.asistencia)
+        contenido.addWidget(self.entregas)
+        contenido.addStretch()
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(resumen)
+        pestanas.addTab(scroll, "Resumen")
+        self.galeria = GaleriaOraculo()
+        pestanas.addTab(self.galeria, "Gráficos")
+        col.addWidget(pestanas, 1)

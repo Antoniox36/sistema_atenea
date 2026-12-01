@@ -18,8 +18,9 @@ class ControladorOraculo:
         combo = self.v.grupo
         elegido = combo.currentData()
         try:
-            grupos, estados, tareas = consultar(elegido)
+            grupos, estados, tareas, series = consultar(elegido)
         except ValueError as exc:
+            self.v.galeria.cargar({}, "")
             self.v.estado.setText(str(exc))
             self.v.asistencia.hide()
             self.v.entregas.hide()
@@ -44,3 +45,6 @@ class ControladorOraculo:
         self.v.entregas.mostrar([recibidas,esperadas-recibidas],
                                f"{recibidas} de {esperadas} entregas. Incluye tareas abiertas y cerradas."
                                if esperadas else "No hay tareas con pupilos inscritos para este grupo o selección.")
+        series["Asistencia"] = list(zip(("Presente", "Tardanza", "Ausente"), cantidades))
+        series["Entregas"] = [("Recibidas", recibidas), ("Por entregar", esperadas - recibidas)]
+        self.v.galeria.cargar(series, combo.currentText())
