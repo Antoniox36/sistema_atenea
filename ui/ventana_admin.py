@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QComboBox, QFormLayout, QFrame, QHBoxLayout, QLab
                                QPushButton, QScrollArea, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
 from ui.oraculo import Oraculo
 from ui.inicio import Inicio
+from ui.supervision import Supervision
 from ui.tema_partenon import TEMA
 
 
@@ -63,7 +64,7 @@ class VentanaAdmin(QWidget):
         menu.addWidget(etiqueta("Administración", "rol"))
         self.paginas = QStackedWidget()
         self.botones = []
-        for i, nombre in enumerate(("Inicio", "Cuentas", "Vista por perfil", "Oráculo")):
+        for i, nombre in enumerate(("Inicio", "Cuentas", "Vista por perfil", "Oráculo", "Supervisión de grupos")):
             boton = QPushButton(nombre)
             boton.setObjectName("nav")
             boton.setCheckable(True)
@@ -110,6 +111,8 @@ class VentanaAdmin(QWidget):
         self._crear_consulta()
         self.oraculo = Oraculo()
         self.paginas.addWidget(self.oraculo)
+        self.supervision = Supervision()
+        self.paginas.addWidget(self.supervision)
         self.marco = MarcoAtenea(self, cabecera, barra)
         self.menu_animado = MenuLateral(lateral, menu_boton, cabecera)
         aclarar_paginas(self)
