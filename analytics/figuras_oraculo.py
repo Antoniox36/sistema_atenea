@@ -1,8 +1,8 @@
 from io import BytesIO
 from textwrap import fill
 
-from matplotlib.figure import Figure
-from matplotlib.ticker import MaxNLocator
+from matplotlib.figure import Figure  # pyright: ignore[reportMissingModuleSource]
+from matplotlib.ticker import MaxNLocator  # pyright: ignore[reportMissingModuleSource]
 
 
 def generar_png(tipo, grupo, filas, pagina, paginas):

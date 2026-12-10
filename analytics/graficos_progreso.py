@@ -8,8 +8,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import matplotlib.pyplot as plt
-from matplotlib.ticker import MaxNLocator
+import matplotlib.pyplot as plt  # type: ignore[reportMissingModuleSource]
+from matplotlib.ticker import MaxNLocator  # type: ignore[reportMissingModuleSource]
 
 from database.conexion import conectar_bd
 from database.crud_pupilos import obtener_pupilos
