@@ -4,13 +4,12 @@
   <img src="ui/assets/atenea.png" width="130" alt="Emblema del Sistema Atenea">
 
   **Sistema de gestión de refuerzos académicos**<br>
-  *«El conocimiento construye el futuro»*<br>
-  🥉 **Tercer lugar en la feria de software**
+  *«El conocimiento construye el futuro»*
 </div>
 
 Atenea es una aplicación de escritorio desarrollada en **Python y PySide6**, con una base de datos compartida en **MySQL**. Reúne a tutores y pupilos para organizar sesiones de refuerzo, compartir materiales, entregar actividades y dar seguimiento a la participación. Su identidad visual se inspira en Atenea, la sabiduría y la antigua Grecia, con azul oscuro, dorado y superficies claras.
 
-El proyecto ya fue presentado en la feria de software. Esta versión documenta las funciones existentes y mejora el perfil del pupilo para la presentación en clase.
+Esta versión corresponde a la entrega final de Programación Computacional III. El [manual de usuario (PDF)](docs/Manual_Usuario_Sistema_Atenea.pdf) explica el uso de las funciones de administración, tutor y pupilo mediante capturas y procedimientos.
 
 ## El problema que resuelve
 
@@ -66,8 +65,7 @@ La captura del perfil utiliza datos ficticios. Las otras capturas corresponden a
 | `database/` | Conexión, consultas, transacciones, esquema y migraciones. |
 | `security/` | Comprobación de credenciales, generación de hashes y sesión activa en memoria. |
 | `analytics/` | Generación de gráficos y exportación de reportes. |
-| `docs/` | Capturas y [guía para la exposición](docs/guia_exposicion.md). |
-| `tests/` | Pruebas locales del perfil, con acceso a datos simulado. |
+| `docs/` | Capturas, [manual de usuario](docs/Manual_Usuario_Sistema_Atenea.pdf) y [guía para la exposición](docs/guia_exposicion.md). |
 
 ```mermaid
 flowchart TD
@@ -87,7 +85,7 @@ También se conservan los informes de [Laboratorio 1](<Laboratorio 1- Sistema At
 
 ## Instalación y ejecución
 
-Se requiere un servidor MySQL accesible, Python con `pip` y las dependencias de [requirements.txt](requirements.txt). Las pruebas del perfil se ejecutaron con Python 3.12 y PySide6 6.12.0.
+Se requiere un servidor MySQL accesible, Python con `pip` y las dependencias de [requirements.txt](requirements.txt). El proyecto se ha trabajado con Python 3.12 y PySide6 6.12.0.
 
 Las dependencias utilizadas directamente por los módulos son PySide6, mysql-connector-python, python-dotenv, Matplotlib y pandas. El archivo de requisitos también conserva dependencias del entorno de desarrollo; su presencia no significa que todas se utilicen en una función de la aplicación.
 
@@ -112,7 +110,7 @@ Si todavía no existe `.env`, copia la plantilla:
 Copy-Item .env.example .env
 ```
 
-Configura `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`. Utiliza los valores de tu servidor; la dirección de ejemplo no identifica un servidor disponible. El usuario de MySQL es distinto de las cuentas internas de Atenea. `.env` está excluido de Git.
+Configura `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`. Utiliza los valores de tu servidor; la plantilla utiliza localhost como ejemplo. El sistema requiere definir el usuario y la contraseña de MySQL en el archivo local .env. El usuario de MySQL es distinto de las cuentas internas de Atenea. `.env` está excluido de Git.
 
 ### 3. Elegir el procedimiento de base de datos
 
@@ -169,13 +167,13 @@ También se conservan las herramientas de terminal:
 
 Estas herramientas realizan consultas globales usando la cuenta configurada en `.env`. El alcance por rol de la interfaz se gestiona desde el Oráculo de la aplicación.
 
-Pruebas del perfil, sin conectarse a la base del usuario:
+Para verificar la sintaxis de los módulos, ejecuta:
 
 ```powershell
-.\venv\Scripts\python.exe -m unittest discover -s tests -v
+.\venv\Scripts\python.exe -m compileall -q main.py alta_admin.py analytics controllers database security ui
 ```
 
-Comprueban vista previa, descarte, confirmación, reintento, reducción de imágenes, permisos y confirmación o reversión de transacciones con datos simulados. La prueba final de conexión y apariencia en Windows debe hacerse en el equipo de presentación.
+Esta comprobación no sustituye una prueba funcional. Verifica el inicio de sesión y las operaciones de los tres roles con una base MySQL de demostración en el equipo de presentación.
 
 ## Alcance actual y siguientes mejoras
 
