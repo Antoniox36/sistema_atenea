@@ -11,6 +11,8 @@ Atenea es una aplicación de escritorio desarrollada en **Python y PySide6**, co
 
 Esta versión corresponde a la entrega final de Programación Computacional III. El [manual de usuario (PDF)](docs/Manual_Usuario_Sistema_Atenea.pdf) explica el uso de las funciones de administración, tutor y pupilo mediante capturas y procedimientos.
 
+[Ver el recorrido visual](https://antoniox36.github.io/proyectos/atenea/)
+
 ## El problema que resuelve
 
 Un refuerzo necesita conectar a las personas que practican el mismo contenido, organizar sus encuentros y mantener accesibles los materiales y las actividades. Atenea concentra ese trabajo en un sistema independiente de la administración de una universidad.
@@ -186,12 +188,12 @@ Esta comprobación no sustituye una prueba funcional. Verifica el inicio de sesi
 
 ## Equipo
 
-| Integrante | Carnet | Responsabilidad del equipo |
-| --- | --- | --- |
-| Oscar Antonio Ramos Carbajal — Coordinador | SMSS036825 | Base de datos, migraciones, coordinación y documentación. |
-| Gabriel Alejandro Ramírez Segovia | SMSS015825 | Interfaz PySide6, vistas por rol y recursos visuales. |
-| Pedro Pablo Trejo Guevara | SMSS023925 | Controladores, navegación y validaciones. |
-| Samuel Alexander Aguilar Salamanca | SMSS125525 | Autenticación y gestión de sesión. |
-| Fredy Alexander Rivas Loza | SMSS033025 | Consultas agregadas, gráficos y exportación CSV. |
+| Integrante | Responsabilidad del equipo |
+| --- | --- |
+| Oscar Antonio Ramos Carbajal — Coordinador | Base de datos, migraciones, coordinación y documentación. |
+| Gabriel Alejandro Ramírez Segovia | Interfaz PySide6, vistas por rol y recursos visuales. |
+| Pedro Pablo Trejo Guevara | Controladores, navegación y validaciones. |
+| Samuel Alexander Aguilar Salamanca | Autenticación y gestión de sesión. |
+| Fredy Alexander Rivas Loza | Consultas agregadas, gráficos y exportación CSV. |
 
 Para explicar el proyecto y realizar una demostración ordenada, consulta [la guía de exposición](docs/guia_exposicion.md).
